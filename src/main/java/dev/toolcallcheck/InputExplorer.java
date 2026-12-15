@@ -32,7 +32,7 @@ final class InputExplorer {
 
     ExplorationReport run(String name) {
         visit(JsonPointer.empty(), seed);
-        return new ExplorationReport(name, seed.toString(), trials, truncated);
+        return new ExplorationReport(name, tool.inputSchema(), seed.toString(), trials, truncated);
     }
 
     private boolean available() {

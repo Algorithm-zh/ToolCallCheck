@@ -19,6 +19,12 @@ final class SchemaExample {
         if (schema.has("enum") && schema.get("enum").has(0)) return schema.get("enum").get(0);
         if (schema.has("default")) return schema.get("default");
         if (schema.has("examples") && schema.get("examples").has(0)) return schema.get("examples").get(0);
+        // The nullable override wraps the original schema followed by {"type":"null"}.
+        var alternatives = schema.path("anyOf");
+        if (alternatives.isArray() && alternatives.size() == 2
+                && "null".equals(alternatives.get(1).path("type").asText())) {
+            return generate(alternatives.get(0), depth + 1);
+        }
         return switch (schema.path("type").asText()) {
             case "string" -> NODES.textNode("sample");
             case "boolean" -> NODES.booleanNode(false);

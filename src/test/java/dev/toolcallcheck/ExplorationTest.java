@@ -82,6 +82,16 @@ class ExplorationTest {
     }
 
     @Test
+    void includesTheActualSchemaAndCanExploreAnExplicitNullOverride() throws Exception {
+        var tool = ToolCallCheck.inspect(Tools.class, "optional").allowExplicitNull("value");
+        var report = tool.explore();
+        assertEquals(tool.inputSchema(), new ObjectMapper().readTree(report.toJson()).path("inputSchema").asText());
+        assertEquals(BOUND, report.trials().get(1).requests().get(0).status());
+        assertTrue(report.collisions().isEmpty());
+        report.verify();
+    }
+
+    @Test
     void respectsBudgetAndNeverCountsPartialCoverageAsAPass() {
         var check = ToolCallCheck.inspect(Tools.class, "optional");
         var small = check.explore("{\"value\":\"a\"}", 1);

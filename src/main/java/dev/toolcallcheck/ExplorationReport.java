@@ -6,7 +6,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** Replay data for a single @Tool. Captured Java objects stay out of the report. */
-public record ExplorationReport(String tool, String seed, List<Trial> trials, boolean truncated) {
+public record ExplorationReport(String tool, String inputSchema, String seed, List<Trial> trials, boolean truncated) {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     public enum Kind { OMIT, OMIT_PAIR, EXPLICIT_NULL, EMPTY_ARRAY, NUMBER_PAIR }
