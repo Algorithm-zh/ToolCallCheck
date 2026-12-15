@@ -8,6 +8,8 @@
 
 Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double` and the method receives the same number twice. ToolCallCheck makes that loss of information visible in a local JUnit test.
 
+**New in 0.3.0** · [Six upstream methods, 98 trials](docs/upstream-replay.md). Every method passed a top-level omission scan. Three accepted JSON integers that the Java binder could not represent. The replay includes both sides of each boundary.
+
 ![Two valid IDs become the same Java argument](docs/preview.png)
 
 [Download the offline report](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) and switch between the original signatures and their controls. The report contains five examples with ten recorded outcomes. Its labels are in Chinese.
@@ -32,7 +34,7 @@ Run `mvn install` in this checkout first. Releases are hosted on GitHub. The art
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -65,6 +67,19 @@ The report preserves the original requests and a smaller replay input for each f
 | SKIPPED | The signature was unsupported or no usable baseline could be generated. Supply a domain-specific example to `inspect(...).verify(...)` when applicable. |
 
 Strict verification fails on FAILED and SKIPPED. Scanning a class with no declared tools throws. Example generation covers common scalars, enums, objects and arrays up to 12 levels deep. It does not solve arbitrary constraints or expand recursive references. Reduction tries up to 32 other fields per failure. It accepts a smaller input only if the same diagnostic recurs and restoring the target field makes binding succeed. The result is not guaranteed to be globally minimal.
+
+### Explore nested inputs and numeric boundaries
+
+```java
+var check = ToolCallCheck.inspect(Orders.class, "find");
+var report = check.explore(); // Or supply JSON and a limit via explore(seed, 128).
+java.nio.file.Files.writeString(java.nio.file.Path.of("replay.json"), report.toJson());
+report.verify();
+```
+
+This opt-in check traverses a concrete request, including objects inside arrays. It tries null, empty arrays, single omissions, and pairs of sibling fields that each bound successfully when omitted alone. It also probes adjacent integers at both signs of the Java int and long limits and the float and double precision transitions. The original `scan()` remains a top-level omission check.
+
+Each trial records JSON Pointer paths, literal request strings, validation and binding outcomes. A numeric trial contains two requests. The default limit is 128 trials per method. A missing or unbindable baseline raises an exception. `verify()` fails on binding errors or a truncated run. Review `collisions()` separately, since some applications intentionally round numbers. See [nested and numeric tests](src/test/java/dev/toolcallcheck/ExplorationTest.java).
 
 ### Verify that the model can omit an optional field
 
@@ -120,7 +135,7 @@ Use trusted local classes and synthetic inputs. Class initialization and DTO des
 
 - [Spring AI #6723](https://github.com/spring-projects/spring-ai/issues/6723) inspired the primitive regression test. A direct framework call reproduces the failure independently of this library.
 - [Spring AI #6046](https://github.com/spring-projects/spring-ai/issues/6046) motivated the missing-versus-null example. The default schema rejects null. A deliberately relaxed contract exposes the collision.
-- [Independent fixture](src/test/java/dev/toolcallcheck/TravelToolsIT.java) compiles a pinned Microsoft sample after checking its SHA-256. [Reproduction steps](README.zh-CN.md#复跑独立源码验证) are separate from the default suite. The music and 3D examples use reconstructed signatures, not live applications.
+- [Upstream replay](docs/upstream-replay.md) compiles pinned Spring AI, Alibaba and community examples after checking their SHA-256. A separate [Microsoft integration test](src/test/java/dev/toolcallcheck/TravelToolsIT.java) checks Chinese input strings. The music and 3D examples use reconstructed signatures.
 
 CI checks Spring AI 1.1.5, 2.0.0 and 2.1.0. To run one version locally, use `mvn "-Dspring-ai.version=2.0.0" clean verify`.
 

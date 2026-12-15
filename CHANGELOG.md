@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. Before 1.0, minor releases may change the public API.
 
+## 0.3.0 · 2026-12-15
+
+- Opt into nested field exploration, sibling omission pairs, explicit nulls, empty arrays and adjacent integer controls with `inspect(...).explore()`.
+- Export the tested schema, JSON Pointer paths, replay inputs, diagnostics and numeric collisions. Incomplete runs cannot pass strict verification.
+- Replay six methods from three pinned upstream source files. See [observations and limitations](docs/upstream-replay.md). A manual Actions run includes these and the Microsoft integration check.
+
 ## 0.2.0 · 2026-12-15
 
 - Scan all declared tools in a class with `ToolCallCheck.scan(Orders.class).verify()`.

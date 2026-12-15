@@ -6,6 +6,8 @@
 
 一个面向 Spring AI 的本地测试库。在 JUnit 里检查工具的参数定义、合法输入能否绑定，以及不同业务意图能否保留到 Java 方法入口。测试无需模型、API Key 或运行中的 Spring Boot 服务。
 
+**v0.3.0 实测** · [取自三个开源仓库的 6 个工具方法](docs/upstream-replay.md)全部通过顶层字段省略检查。深入测试后，发现其中 3 个方法的 Schema 接受了超出 Java `int` 表示范围的整数。报告包含原始输入和边界对照。
+
 [下载离线演示](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) · [核心实现](src/main/java/dev/toolcallcheck/ToolCallCheck.java) · [可执行案例](src/test/java/dev/toolcallcheck/IntentTest.java) · [版本记录](CHANGELOG.md)
 
 ![两条只差 1 的整数 ID 经过 double 绑定后得到相同实参](docs/preview.png)
@@ -28,7 +30,7 @@ mvn clean verify
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -61,6 +63,19 @@ report.verify();
 | SKIPPED | 方法签名不支持，或自动样例无法绑定。可根据场景改用 `inspect(...).verify(...)` 提供样例。 |
 
 `verify()` 遇到失败或跳过都会抛出断言错误。没有任何工具的类会抛出异常。自动生成支持常见标量、枚举、对象和数组，嵌套深度上限为 12。暂不展开递归引用或求解任意约束。
+
+### 深入检查嵌套字段和数值边界
+
+```java
+var check = ToolCallCheck.inspect(Orders.class, "find");
+var report = check.explore();
+java.nio.file.Files.writeString(java.nio.file.Path.of("replay.json"), report.toJson());
+report.verify();
+```
+
+`explore()` 从自动生成的请求出发，也可调用 `explore(seed, 128)` 传入完整 JSON 和试验上限。它沿着输入遍历嵌套对象和数组，测试显式 null、清空数组、单独省略字段，以及两个分别省略仍能绑定的同级字段同时缺失的情况。数值检查对比 Java 整数类型的上下限和浮点精度转折处的相邻整数。
+
+默认最多 128 组，每组数值对照包含两条请求。初始样例无法绑定会直接抛出异常。预算耗尽且还有待测项，或校验通过但参数绑定失败时，`verify()` 会报错。通过 `collisions()` 单独查看实参相同的数值对，是否需要保留差别由业务决定。报告含原始请求，请用合成输入。
 
 ### 找到模型可以合法省略、Java 却接不住的参数
 
@@ -116,7 +131,7 @@ ToolCallCheck.inspect(Examples.class, "lossy")
 | [MateClaw 音乐](https://github.com/mateaix/mateclaw/blob/28f94e069c0cd4063abba0862622d842a2574953/mateclaw-server/src/main/java/vip/mate/tool/music/MusicGenerateTool.java#L24-L30) 与 [3D 工具](https://github.com/mateaix/mateclaw/blob/28f94e069c0cd4063abba0862622d842a2574953/mateclaw-server/src/main/java/vip/mate/tool/model3d/Model3dGenerateTool.java#L28-L34) | 按参数形状构造的样例中，省略 lyrics 或 imageUrl 会被 Schema 拒绝。未验证原应用的完整运行路径 |
 | [微软 TravelTools](https://github.com/microsoft/Spring-AI-for-Beginners/blob/26dfb7623f0ec19d96869bae923f40152aac0016/06-agents/src/main/java/com/example/springai/agents/showcase/TravelTools.java) | 单独编译未修改的上游示例文件，3 个方法都正确接收中文城市，6 次省略必填字段都被拒绝 |
 
-使用 Windows、JDK 21 验证 Spring AI 1.1.5、2.0.0、2.1.0，每个版本运行 21 个内置测试及 1 个独立源码集成测试。通过表示观察值符合预期，包含故意触发的失败样例。CI 默认只跑内置测试。
+使用 Windows、JDK 21 验证 Spring AI 1.1.5、2.0.0、2.1.0，每个版本运行 27 个内置测试及 2 个独立源码集成测试。通过表示观察值符合预期，包含故意触发的失败样例。CI 默认只跑内置测试，手动触发工作流时加入独立源码验证。
 
 ### 复跑独立源码验证
 
@@ -124,9 +139,14 @@ ToolCallCheck.inspect(Examples.class, "lossy")
 
 ```powershell
 New-Item -ItemType Directory -Force .local | Out-Null
-curl.exe -fL https://raw.githubusercontent.com/microsoft/Spring-AI-for-Beginners/26dfb7623f0ec19d96869bae923f40152aac0016/06-agents/src/main/java/com/example/springai/agents/showcase/TravelTools.java -o .local/TravelTools.java
+Get-Content src/test/resources/upstream.txt | ForEach-Object {
+    $hash, $url = $_.Split(' ')
+    $path = Join-Path '.local' $url.Split('/')[-1]
+    curl.exe -fsSL --retry 3 $url -o $path
+    if ($LASTEXITCODE -ne 0 -or (Get-FileHash $path).Hash -ne $hash) { throw "下载或校验失败 $path" }
+}
 foreach ($v in '1.1.5','2.0.0','2.1.0') {
-    mvn "-Dspring-ai.version=$v" '-Dtest=*Test,TravelToolsIT' clean verify
+    mvn "-Dspring-ai.version=$v" '-Dtest=*Test,*IT' clean verify
     if ($LASTEXITCODE -ne 0) { throw "验证失败 $v" }
 }
 ```
@@ -135,5 +155,5 @@ foreach ($v in '1.1.5','2.0.0','2.1.0') {
 
 - 从 Spring AI `ToolDefinitions.from` 获取定义，用 networknt 校验 JSON Schema。只有合法请求进入框架的 `MethodToolCallback`，Mockito 记录实参。工具体和返回值转换不参与检查。
 - 支持当前类直接声明、公开、可覆盖且同名唯一的 `@Tool` 实例方法。查找时使用 Java 方法名。上下文采用固定测试值，不参与实参比较。仅在信任的测试代码上运行，类初始化和 DTO 反序列化仍可能执行用户代码。
-- 实参按字段使用 `Objects.deepEquals` 比较。自定义对象需要合适的值相等语义。省略检查只覆盖种子中提供的单个顶层字段，未探索组合。
+- 实参按字段使用 `Objects.deepEquals` 比较。自定义对象需要合适的值相等语义。`scan()` 只覆盖单个顶层字段的省略，`explore()` 从具体请求中探索同级字段两两省略的组合。
 - 报告展示合成数据。断言可能包含输入和实参，建议用虚构样本。未覆盖模型供应商的二次 Schema 转换、业务逻辑和线上调用成功率。
