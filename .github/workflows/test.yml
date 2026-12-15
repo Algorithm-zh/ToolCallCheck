@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -19,11 +20,23 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Run local contract tests
+      - name: Fetch pinned examples for manual replays
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
+          mkdir -p .local
+          while read -r hash url; do
+            file=".local/${url##*/}"
+            curl --fail --location --retry 3 --max-time 60 "$url" -o "$file"
+            echo "$hash  $file" | sha256sum --check
+          done < src/test/resources/upstream.txt
+      - name: Run contract tests
+        shell: bash
+        run: |
+          tests='*Test'
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then tests='*Test,*IT'; fi
           for attempt in 1 2 3; do
-            if mvn -B -ntp -U "-Dspring-ai.version=${{ matrix.spring }}" -DargLine=-XX:-EnableDynamicAgentLoading clean verify 2>&1 | tee build.log; then
+            if mvn -B -ntp -U "-Dspring-ai.version=${{ matrix.spring }}" "-Dtest=$tests" -DargLine=-XX:-EnableDynamicAgentLoading clean verify 2>&1 | tee build.log; then
               exit 0
             fi
             if [[ "$attempt" == 3 ]] || ! grep -Eqi 'Could not transfer artifact.*(429|Too Many Requests)' build.log; then
@@ -37,4 +50,5 @@ jobs:
           path: |
             target/toolcallcheck.html
             target/toolcallcheck-scan.json
+            target/upstream-exploration.json
           if-no-files-found: error
