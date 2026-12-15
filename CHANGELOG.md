@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. Before 1.0, minor releases may change the public API.
 
+## 0.5.0 · 2026-12-15
+
+- Add a [composite GitHub Action](docs/github-action.md) for a single Maven module. ASM discovers annotated methods in compiled classes. The action runs top-level omission checks and publishes a job summary and JSON artifact before enforcing results.
+- Support explicit optional field declarations. Unknown declarations, skipped tools and empty discovery fail the check.
+- Add a [consumer fixture](integration/action) without a ToolCallCheck dependency and a workflow that checks passing and failing calls on Ubuntu.
+
 ## 0.4.0 · 2026-12-15
 
 - Run the same checks on LangChain4j 1.18.0 and Spring AI. Both framework dependencies are now optional. Applications that previously relied on transitive Spring AI must declare it directly.

@@ -1,0 +1,56 @@
+name: ToolCallCheck
+description: Check Spring AI and LangChain4j tool arguments in a Maven module
+inputs:
+  working-directory:
+    description: Maven module relative to the workspace
+    default: '.'
+  package:
+    description: Restrict discovery to one Java package and its subpackages
+    default: ''
+  expect-optional:
+    description: One fully qualified Class#method.field per line
+    default: ''
+  artifact-name:
+    description: Unique artifact name for this invocation
+    default: toolcallcheck
+outputs:
+  passed:
+    description: Number of passing methods
+    value: ${{ steps.scan.outputs.passed }}
+  failed:
+    description: Number of failing methods
+    value: ${{ steps.scan.outputs.failed }}
+  skipped:
+    description: Number of unsupported methods
+    value: ${{ steps.scan.outputs.skipped }}
+  errors:
+    description: Number of discovery errors and unmatched declarations
+    value: ${{ steps.scan.outputs.errors }}
+  report:
+    description: Absolute path to the JSON report on this runner
+    value: ${{ steps.scan.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - name: Discover tools and replay omissions
+      id: scan
+      shell: bash
+      env:
+        TCC_MODULE: ${{ inputs.working-directory }}
+        TCC_PACKAGE: ${{ inputs.package }}
+        TCC_OPTIONAL: ${{ inputs.expect-optional }}
+      run: bash "$GITHUB_ACTION_PATH/action/run.sh"
+    - name: Save replay inputs
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ steps.scan.outputs.report }}
+          ${{ steps.scan.outputs.summary }}
+        if-no-files-found: error
+    - name: Enforce complete coverage
+      if: steps.scan.outputs.status != '0'
+      shell: bash
+      run: |
+        echo "::error::ToolCallCheck found contract failures or incomplete coverage. See the job summary."
+        exit 1

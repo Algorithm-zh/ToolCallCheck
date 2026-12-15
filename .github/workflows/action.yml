@@ -1,0 +1,54 @@
+name: Action smoke test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Check two valid tools
+        id: good
+        uses: ./
+        with:
+          working-directory: integration/action
+          package: demo.valid
+          expect-optional: |
+            demo.valid.Orders#find.detail
+            demo.valid.Search#search.limit
+          artifact-name: passing-tools
+      - name: Expect a failed step and a downloadable report
+        id: bad
+        uses: ./
+        continue-on-error: true
+        with:
+          working-directory: integration/action
+          package: demo.broken
+          expect-optional: demo.broken.Media#play.lyrics
+          artifact-name: failing-tools
+      - name: Verify the gate and both replay inputs
+        env:
+          PASSED: ${{ steps.good.outputs.passed }}
+          FAILED: ${{ steps.bad.outputs.failed }}
+          OUTCOME: ${{ steps.bad.outcome }}
+          REPORT: ${{ steps.bad.outputs.report }}
+        run: |
+          test "$PASSED" = 2
+          test "$FAILED" = 2
+          test "$OUTCOME" = failure
+          jq -e '
+            (.errors == []) and
+            (.results[0].failures.detail.status == "BINDING_FAILED") and
+            ((.results[0].failures.detail.input | fromjson) == {"id":"sample"}) and
+            (.results[1].failures.lyrics.status == "SCHEMA_REJECTED") and
+            ((.results[1].failures.lyrics.input | fromjson) == {"prompt":"sample"})
+          ' "$REPORT"

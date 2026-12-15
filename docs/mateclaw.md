@@ -39,4 +39,10 @@ Each test starts with a complete request and asserts that a named field can be o
 
 A separate check inspected the schema returned by Spring AI's own `ToolCallbacks.from` in two local JUnit tests. Both failed before the change and passed afterward. Each test requires `prompt` to remain mandatory and the optional field to remain in `properties`.
 
-The service module was compiled locally with the Playwright browser driver bundle excluded during dependency resolution. These checks used the compiled tool classes with mock receivers. No media jobs ran. The HTML demo uses small reconstructed fixtures so it can run without MateClaw. This repository contains no upstream patch or claim of upstream acceptance.
+The service module was compiled locally with the Playwright browser driver bundle excluded during dependency resolution. These checks used the compiled tool classes with mock receivers. No media jobs ran. The HTML demo uses small reconstructed fixtures so it can run without MateClaw. The [upstream pull request](https://github.com/mateaix/mateclaw/pull/710) was opened as a draft. The [GitHub Action](github-action.md) can enforce these promises with the following input in a compatible Maven module.
+
+```yaml
+expect-optional: |
+  vip.mate.tool.music.MusicGenerateTool#music_generate.lyrics
+  vip.mate.tool.model3d.Model3dGenerateTool#model3d_generate.imageUrl
+```
