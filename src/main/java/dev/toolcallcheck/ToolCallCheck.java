@@ -68,6 +68,11 @@ public final class ToolCallCheck {
         this.schema = VALIDATOR.getSchema(definition.inputSchema());
     }
 
+    /** Generate a baseline and probe single-field omissions for each declared tool. */
+    public static ScanReport scan(Class<?> owner) {
+        return ScanReport.scan(owner);
+    }
+
     public static ToolCallCheck inspect(Class<?> owner, String name) {
         var methods = Arrays.stream(owner.getDeclaredMethods())
                 .filter(m -> !m.isSynthetic() && m.getName().equals(name) && m.isAnnotationPresent(Tool.class))
@@ -124,6 +129,10 @@ public final class ToolCallCheck {
         if (baseline.status() != Status.BOUND) {
             throw new IllegalArgumentException("Expected a bindable example, got " + baseline);
         }
+        return probeOmissions(seed);
+    }
+
+    Map<String, Observation> probeOmissions(String seed) {
         var input = object(seed);
         var results = new LinkedHashMap<String, Observation>();
         input.fieldNames().forEachRemaining(field -> {
