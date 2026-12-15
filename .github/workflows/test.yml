@@ -1,5 +1,8 @@
 name: Spring AI contracts
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -21,5 +24,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: report-${{ matrix.spring }}
-          path: target/toolcallcheck.html
+          path: |
+            target/toolcallcheck.html
+            target/toolcallcheck-scan.json
           if-no-files-found: error

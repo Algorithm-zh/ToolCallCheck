@@ -6,7 +6,7 @@
 
 一个面向 Spring AI 的本地测试库。在 JUnit 里检查工具的参数定义、合法输入能否绑定，以及不同业务意图能否保留到 Java 方法入口。测试无需模型、API Key 或运行中的 Spring Boot 服务。
 
-[打开离线演示](docs/demo.html) · [核心实现](src/main/java/dev/toolcallcheck/ToolCallCheck.java) · [可执行案例](src/test/java/dev/toolcallcheck/IntentTest.java) · [版本记录](CHANGELOG.md)
+[下载离线演示](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) · [核心实现](src/main/java/dev/toolcallcheck/ToolCallCheck.java) · [可执行案例](src/test/java/dev/toolcallcheck/IntentTest.java) · [版本记录](CHANGELOG.md)
 
 ![两条只差 1 的整数 ID 经过 double 绑定后得到相同实参](docs/preview.png)
 
@@ -28,10 +28,39 @@ mvn clean verify
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <scope>test</scope>
 </dependency>
 ```
+
+### 自动扫描一个工具类
+
+```java
+@Test
+void checkAllOrdersTools() {
+    ToolCallCheck.scan(Orders.class).verify();
+}
+```
+
+下方示例中的 `Orders` 故意保留了一个可选基本类型参数。无需手写 JSON，扫描器就能识别方法、生成完整请求，再逐个省略顶层字段，验证 Spring AI 能否把参数传到 Java 方法入口。
+
+如果需要在 CI 中保留诊断信息，可以在断言前导出 JSON。
+
+```java
+var report = ToolCallCheck.scan(Orders.class);
+java.nio.file.Files.writeString(java.nio.file.Path.of("scan.json"), report.toJson());
+report.verify();
+```
+
+[下载样例报告](https://github.com/Algorithm-zh/ToolCallCheck/releases/download/v0.2.0/toolcallcheck-scan.json)。报告对应故意设置的两个失败参数。扫描器删掉了无关的备注字段，保留另一个会独立引起失败的参数。每次缩减都要满足两个条件，原错误仍然出现，且只补回目标字段就能成功绑定。每处失败最多尝试删除 32 个其他字段，结果不保证全局最小。
+
+| 状态 | 如何理解 |
+| --- | --- |
+| PASSED | 完整样例和 Schema 允许的单字段省略请求均能绑定。缺失必填字段时被拒绝属于预期行为。 |
+| FAILED | Schema 接受了请求，但 Java 绑定失败。可用 `failures` 下的输入复跑。 |
+| SKIPPED | 方法签名不支持，或自动样例无法绑定。可根据场景改用 `inspect(...).verify(...)` 提供样例。 |
+
+`verify()` 遇到失败或跳过都会抛出断言错误。没有任何工具的类会抛出异常。自动生成支持常见标量、枚举、对象和数组，嵌套深度上限为 12。暂不展开递归引用或求解任意约束。
 
 ### 找到模型可以合法省略、Java 却接不住的参数
 
@@ -87,7 +116,7 @@ ToolCallCheck.inspect(Examples.class, "lossy")
 | [MateClaw 音乐](https://github.com/mateaix/mateclaw/blob/28f94e069c0cd4063abba0862622d842a2574953/mateclaw-server/src/main/java/vip/mate/tool/music/MusicGenerateTool.java#L24-L30) 与 [3D 工具](https://github.com/mateaix/mateclaw/blob/28f94e069c0cd4063abba0862622d842a2574953/mateclaw-server/src/main/java/vip/mate/tool/model3d/Model3dGenerateTool.java#L28-L34) | 按参数形状构造的样例中，省略 lyrics 或 imageUrl 会被 Schema 拒绝。未验证原应用的完整运行路径 |
 | [微软 TravelTools](https://github.com/microsoft/Spring-AI-for-Beginners/blob/26dfb7623f0ec19d96869bae923f40152aac0016/06-agents/src/main/java/com/example/springai/agents/showcase/TravelTools.java) | 单独编译未修改的上游示例文件，3 个方法都正确接收中文城市，6 次省略必填字段都被拒绝 |
 
-在 Windows、JDK 21 上，Spring AI 1.1.5、2.0.0、2.1.0 分别通过 15 个内置测试及 1 个独立源码集成测试。通过表示观察值符合预期，包含故意触发的失败样例。CI 默认只跑内置测试。
+使用 Windows、JDK 21 验证 Spring AI 1.1.5、2.0.0、2.1.0，每个版本运行 21 个内置测试及 1 个独立源码集成测试。通过表示观察值符合预期，包含故意触发的失败样例。CI 默认只跑内置测试。
 
 ### 复跑独立源码验证
 

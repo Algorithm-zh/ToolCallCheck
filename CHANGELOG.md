@@ -2,6 +2,13 @@
 
 Versions follow Semantic Versioning. Before 1.0, minor releases may change the public API.
 
+## 0.2.0 · 2026-12-15
+
+- Scan all declared tools in a class with `ToolCallCheck.scan(Orders.class).verify()`.
+- Build a deterministic example from common Spring AI schema shapes. Report unsupported methods and unusable baselines as skipped. Strict verification fails on incomplete coverage.
+- Preserve original requests and reduce binding failures by removing unrelated fields. Check the same error recurs and restoring the target parameter succeeds.
+- Export results as JSON via `ScanReport.toJson()`. CI now archives the HTML demo and a sample scan.
+
 ## 0.1.0 · 2026-12-15
 
 - Inspect Spring AI tool definitions and record typed Java arguments without running the tool body.

@@ -32,10 +32,39 @@ Run `mvn install` in this checkout first. Releases are hosted on GitHub. The art
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <scope>test</scope>
 </dependency>
 ```
+
+### Scan a class with no handwritten JSON
+
+```java
+@Test
+void checkAllOrdersTools() {
+    ToolCallCheck.scan(Orders.class).verify();
+}
+```
+
+For every declared `@Tool` method the scanner generates a baseline, checks it with the actual schema and binder, then drops one supplied field at a time. The class below contains a deliberately broken tool. Both this scan and the explicit check below should catch it.
+
+To inspect results before failing CI, save the report first.
+
+```java
+var report = ToolCallCheck.scan(Orders.class);
+java.nio.file.Files.writeString(java.nio.file.Path.of("scan.json"), report.toJson());
+report.verify();
+```
+
+The report preserves the original requests and a smaller replay input for each failing omission when possible. For example, the [sample scan](https://github.com/Algorithm-zh/ToolCallCheck/releases/download/v0.2.0/toolcallcheck-scan.json) contains two independent failures. The scanner removed an unrelated note and retained the sibling flag, since removing both flags would hide which one triggered the failure.
+
+| Outcome | Interpretation |
+| --- | --- |
+| PASSED | The baseline bound, and every schema-accepted single omission bound. Required fields may be rejected normally. |
+| FAILED | At least one schema-accepted omission failed binding. See `failures` for replay inputs. |
+| SKIPPED | The signature was unsupported or no usable baseline could be generated. Supply a domain-specific example to `inspect(...).verify(...)` when applicable. |
+
+Strict verification fails on FAILED and SKIPPED. Scanning a class with no declared tools throws. Example generation covers common scalars, enums, objects and arrays up to 12 levels deep. It does not solve arbitrary constraints or expand recursive references. Reduction tries up to 32 other fields per failure. It accepts a smaller input only if the same diagnostic recurs and restoring the target field makes binding succeed. The result is not guaranteed to be globally minimal.
 
 ### Verify that the model can omit an optional field
 

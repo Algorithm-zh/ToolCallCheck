@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <name>ToolCallCheck</name>
   <description>Local contract tests for Spring AI tool argument binding</description>
   <url>https://github.com/Algorithm-zh/ToolCallCheck</url>
