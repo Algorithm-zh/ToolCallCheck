@@ -12,23 +12,41 @@ import static dev.toolcallcheck.ToolCallCheck.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DemoTest {
-    private record Run(String label, String schema, String result, List<Observation> observations) {}
+    private record Display(Status status, String input, String output) {
+        // Format on the JVM so a browser cannot round a captured long via JavaScript Number.
+        static Display from(Observation observation) {
+            try {
+                String output = observation.status() == Status.BOUND
+                        ? new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(observation.arguments())
+                        : observation.detail();
+                return new Display(observation.status(), observation.input(), output);
+            } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+                throw new IllegalStateException(ex);
+            }
+        }
+    }
+
+    private record Run(String label, String schema, String result, List<Display> observations) {}
     private record Example(String title, String headline, String note, List<Run> runs) {}
 
     private static Run pair(String label, ToolCallCheck check, String a, String b) {
         var compared = check.distinguish(a, b);
-        return new Run(label, check.inputSchema(), compared.verdict().name(), List.of(compared.left(), compared.right()));
+        return new Run(label, check.inputSchema(), compared.verdict().name(), List.of(Display.from(compared.left()), Display.from(compared.right())));
     }
 
     private static Run omission(String label, ToolCallCheck check, String seed, String field) {
         var omitted = check.omissions(seed).get(field);
-        return new Run(label, check.inputSchema(), omitted.status().name(), List.of(check.probe(seed), omitted));
+        return new Run(label, check.inputSchema(), omitted.status().name(), List.of(Display.from(check.probe(seed)), Display.from(omitted)));
     }
 
     @Test
     void writeReplayReport() throws Exception {
         var update = inspect(Examples.class, "update");
         String order = "{\"id\":\"7\",\"detail\":false}";
+        var spring = inspect(MigrationTest.Original.class, "orders");
+        var langChain = inspect(MigrationTest.Migrated.class, "orders");
+        String first = "{\"id\":9007199254740992.0,\"limit\":5}";
+        String next = "{\"id\":9007199254740993.0,\"limit\":5}";
         var examples = List.of(
             new Example("大整数 ID", "两条不同的请求，Java 收到同一个 ID",
                 "合成用例。两个整数只差 1，都符合数字类型的约束。double 在这个范围内无法逐个表示整数。将标识符以字符串传递即可保留差异。",
@@ -52,15 +70,23 @@ class DemoTest {
                         omission("显式可选", inspect(Examples.class, "optionalLyrics"), MUSIC, "lyrics"))),
             new Example("文字生成 3D", "去掉参考图片，能否只用文字生成？",
                 "按 MateClaw 的参数形状构造，未运行原应用。仅移除 imageUrl，保留其余参数。此处验证框架定义，不推断供应商会如何处理请求。",
-                List.of(omission("省略 imageUrl", inspect(Examples.class, "model3d"), MODEL, "imageUrl")))
+                List.of(omission("省略 imageUrl", inspect(Examples.class, "model3d"), MODEL, "imageUrl"))),
+            new Example("long 精度", "同一个 long 参数，多写 .0 会怎样？",
+                "两条请求的 ID 相差 1。带 .0 的数字仍符合整数约束，但两套绑定器都把它们读成了同一个值。切换到整数写法，确认方法实际收到了两个不同的 ID。",
+                List.of(pair("Spring AI · 小数", spring, first, next),
+                        pair("LangChain4j · 小数", langChain, first, next),
+                        pair("Spring AI · 整数", spring, first.replace(".0,", ","), next.replace(".0,", ",")),
+                        pair("LangChain4j · 整数", langChain, first.replace(".0,", ","), next.replace(".0,", ","))))
         );
         var outcomes = examples.stream().flatMap(e -> e.runs().stream()).map(Run::result).toList();
         assertEquals(List.of("COLLISION", "DISTINCT", "BINDING_FAILED", "BOUND", "UNCOMPARABLE",
-                "COLLISION", "DISTINCT", "SCHEMA_REJECTED", "BOUND", "SCHEMA_REJECTED"), outcomes);
+                "COLLISION", "DISTINCT", "SCHEMA_REJECTED", "BOUND", "SCHEMA_REJECTED",
+                "COLLISION", "COLLISION", "DISTINCT", "DISTINCT"), outcomes);
         String version = MethodVersion.current();
         String data = new ObjectMapper().writeValueAsString(examples).replace("<", "\\u003c");
         try (var in = Objects.requireNonNull(getClass().getResourceAsStream("/report.html"))) {
             String html = new String(in.readAllBytes(), StandardCharsets.UTF_8)
+                    .replace("__LANGCHAIN__", System.getProperty("langchain4j.version", "1.18.0"))
                     .replace("__VERSION__", version).replace("__EXAMPLES__", data);
             assertTrue(html.contains("9007199254740993") && html.contains(version));
             Files.writeString(Path.of("target/toolcallcheck.html"), html);

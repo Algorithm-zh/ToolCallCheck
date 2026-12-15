@@ -1,4 +1,4 @@
-name: Spring AI contracts
+name: Java tool contracts
 on:
   push:
     branches: [main]
@@ -44,11 +44,19 @@ jobs:
             fi
             sleep "$((15 * attempt))"
           done
+      - name: Check each framework as the only installed adapter
+        if: matrix.spring == '2.1.0'
+        run: |
+          mvn -B -ntp -DskipTests install
+          for framework in spring langchain4j; do
+            mvn -B -ntp -f integration/standalone/pom.xml "-P$framework" -DargLine=-XX:-EnableDynamicAgentLoading clean test
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: report-${{ matrix.spring }}
           path: |
             target/toolcallcheck.html
+            target/framework-comparison.json
             target/toolcallcheck-scan.json
             target/upstream-exploration.json
           if-no-files-found: error

@@ -2,6 +2,13 @@
 
 Versions follow Semantic Versioning. Before 1.0, minor releases may change the public API.
 
+## 0.4.0 · 2026-12-15
+
+- Run the same checks on LangChain4j 1.18.0 and Spring AI. Both framework dependencies are now optional. Applications that previously relied on transitive Spring AI must declare it directly.
+- Replay the same JSON with `compareWith` and check top-level numeric fidelity with `requireExactInteger`. [Six replay cases](docs/framework-comparison.md) include a shared precision loss.
+- Display both frameworks' results in the offline report. Format Java arguments before sending them to the browser so large integers remain exact.
+- Test each framework in a separate consumer and document two [MateClaw schema checks](docs/mateclaw.md).
+
 ## 0.3.0 · 2026-12-15
 
 - Opt into nested field exploration, sibling omission pairs, explicit nulls, empty arrays and adjacent integer controls with `inspect(...).explore()`.

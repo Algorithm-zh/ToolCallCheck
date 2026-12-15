@@ -1,6 +1,6 @@
 # ToolCallCheck
 
-[![Spring AI contracts](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/test.yml/badge.svg)](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/test.yml)
+[![Java tool contracts](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/test.yml/badge.svg)](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/test.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-145c50)](LICENSE)
 [简体中文](README.zh-CN.md) · [Releases](https://github.com/Algorithm-zh/ToolCallCheck/releases) · [Changelog](CHANGELOG.md)
 
@@ -8,11 +8,13 @@
 
 Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double` and the method receives the same number twice. ToolCallCheck makes that loss of information visible in a local JUnit test.
 
-**New in 0.3.0** · [Six upstream methods, 98 trials](docs/upstream-replay.md). Every method passed a top-level omission scan. Three accepted JSON integers that the Java binder could not represent. The replay includes both sides of each boundary.
+**New in 0.4.0** · Replay one call against Spring AI and LangChain4j. Both bind `9007199254740993` to the expected `long`. Add `.0` and both deliver `9007199254740992`. [See the six inputs and results](docs/framework-comparison.md).
+
+**Upstream tests** · [Six upstream methods, 98 trials](docs/upstream-replay.md). Every method passed a top-level omission scan. Three accepted JSON integers that the Java binder could not represent. The replay includes both sides of each boundary.
 
 ![Two valid IDs become the same Java argument](docs/preview.png)
 
-[Download the offline report](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) and switch between the original signatures and their controls. The report contains five examples with ten recorded outcomes. Its labels are in Chinese.
+[Download the offline report](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) and switch between the original signatures and their controls. The report contains six examples with fourteen recorded outcomes. Its labels are in Chinese.
 
 ## Run the examples
 
@@ -26,18 +28,29 @@ mvn clean verify
 
 Open `target/toolcallcheck.html` in a browser. It is regenerated from [the demo tests](src/test/java/dev/toolcallcheck/DemoTest.java). Expected failures in the examples are asserted by those tests.
 
-## Use in a Spring AI project
+## Use in a Spring AI or LangChain4j project
 
-Run `mvn install` in this checkout first. Releases are hosted on GitHub. The artifact is not published to Maven Central. Enable compiler parameter names with `-parameters` in the application and declare the test dependency.
+Both adapters are optional. Keep your application's `spring-ai-model` or `dev.langchain4j:langchain4j` dependency. Use both to compare frameworks. Run `mvn install` in this checkout first. Releases are hosted on GitHub. The artifact is not published to Maven Central. Enable compiler parameter names with `-parameters` in the application and declare the test dependency.
 
 ```xml
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
   <scope>test</scope>
 </dependency>
 ```
+
+### Compare a tool before and after a migration
+
+```java
+var original = ToolCallCheck.inspect(Original.class, "orders");
+var migrated = ToolCallCheck.inspect(Migrated.class, "orders");
+original.compareWith(migrated, "{\"id\":7,\"limit\":5}").requireSameArguments();
+migrated.probe("{\"id\":9007199254740993}").requireExactInteger("id");
+```
+
+See the [runnable example](src/test/java/dev/toolcallcheck/MigrationTest.java). A matching result only tells you the two methods received equivalent values. The second assertion checks the original JSON integer against the captured argument.
 
 ### Scan a class with no handwritten JSON
 
@@ -121,23 +134,25 @@ This example uses the [test fixtures](src/test/java/dev/toolcallcheck/Examples.j
 
 | API | Behavior |
 | --- | --- |
+| `compareWith(other, json)` | Replay one call. Report changed status, changed arguments, equal arguments or an incomparable result. |
+| `probe(json).requireExactInteger(field)` | Check a top-level numeric argument against the exact mathematical integer in the request. |
 | `probe(json)` | Validate one request, then capture the bound arguments or a diagnostic. |
 | `omissions(seed)` | Drop each supplied top-level field once and return the observations by field. |
 | `verify(seed, fields...)` | Require schema-valid omissions to bind. Named fields must also be optional, even when the schema says otherwise. |
 | `distinguish(a, b)` | Compare bound values. If either request fails, return UNCOMPARABLE. |
 | `allowExplicitNull(field)` | Return a modified test contract allowing explicit null, independently of whether the key is required. |
 
-The library reads Spring AI's tool definition, validates JSON with networknt, then passes accepted inputs through `MethodToolCallback`. Mockito records the typed arguments at the receiver. The tool body is skipped. No provider-specific schema rewriting, result conversion or business behavior is tested.
+The library reads the framework's tool definition, validates JSON with networknt, then passes accepted inputs through Spring AI's `MethodToolCallback` or LangChain4j's `DefaultToolExecutor`. Mockito records the typed arguments at the receiver. The tool body is skipped. No provider-specific schema rewriting, result conversion or business behavior is tested.
 
-Use trusted local classes and synthetic inputs. Class initialization and DTO deserializers can still run. Diagnostics can contain supplied data. Methods must be declared directly, public, overridable, uniquely named and annotated with `@Tool`. Comparisons use `Objects.deepEquals` on individual arguments, so DTOs need value equality. Hidden `ToolContext` values are excluded.
+Use trusted local classes and synthetic inputs. Class initialization and DTO deserializers can still run. Diagnostics can contain supplied data. Methods must be declared directly, public, overridable, uniquely named and annotated with `@Tool`. Comparisons use `Objects.deepEquals` on individual arguments, so DTOs need value equality. `ToolContext`, `@ToolMemoryId` and `InvocationContext` are excluded. Use the Java method name for discovery. LangChain4j arguments use the exposed `@P` name when set.
 
 ## Evidence and scope
 
 - [Spring AI #6723](https://github.com/spring-projects/spring-ai/issues/6723) inspired the primitive regression test. A direct framework call reproduces the failure independently of this library.
 - [Spring AI #6046](https://github.com/spring-projects/spring-ai/issues/6046) motivated the missing-versus-null example. The default schema rejects null. A deliberately relaxed contract exposes the collision.
-- [Upstream replay](docs/upstream-replay.md) compiles pinned Spring AI, Alibaba and community examples after checking their SHA-256. A separate [Microsoft integration test](src/test/java/dev/toolcallcheck/TravelToolsIT.java) checks Chinese input strings. The music and 3D examples use reconstructed signatures.
+- [Upstream replay](docs/upstream-replay.md) compiles pinned Spring AI, Alibaba and community examples after checking their SHA-256. A separate [Microsoft integration test](src/test/java/dev/toolcallcheck/TravelToolsIT.java) checks Chinese input strings. The music and 3D demo uses reconstructed signatures. [Separate MateClaw checks](docs/mateclaw.md) use the upstream tool classes.
 
-CI checks Spring AI 1.1.5, 2.0.0 and 2.1.0. To run one version locally, use `mvn "-Dspring-ai.version=2.0.0" clean verify`.
+CI checks Spring AI 1.1.5, 2.0.0 and 2.1.0 with LangChain4j 1.18.0, plus a [standalone consumer](integration/standalone/pom.xml) for each framework. To run one version locally, use `mvn "-Dspring-ai.version=2.0.0" clean verify`.
 
 ## License
 

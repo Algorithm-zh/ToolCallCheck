@@ -47,7 +47,7 @@ nav button{padding:6px 9px;font-size:14px}.number{display:none}header{padding-to
 </style>
 <header>
 <strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="7" fill="#142f34"/><path d="M6 9h5l13 18h6M6 27h5L24 9h6" fill="none" stroke="#99e5bf" stroke-width="3"/></svg>ToolCallCheck</strong>
-<small>Spring AI __VERSION__　/　JUnit 实测记录</small>
+<small>Spring AI __VERSION__　/　LangChain4j __LANGCHAIN__　/　JUnit 实测记录</small>
 </header>
 <main>
 <aside><small>案例索引</small><nav aria-label="选择案例"></nav></aside>
@@ -82,7 +82,7 @@ function display(i,j){
     tag(row,'b',labels[obs.status],style(obs.status));
     tag(article,'pre',obs.input);
     tag(article,'small',obs.status==='BOUND'?'Java 方法实参':'诊断详情');
-    tag(article,'pre',obs.detail||JSON.stringify(obs.arguments,null,2),'output '+style(obs.status));
+    tag(article,'pre',obs.output,'output '+style(obs.status));
   });
   el('#hint').textContent=['COLLISION','DISTINCT','UNCOMPARABLE'].includes(run.result)?
     '仅对两个均通过校验且成功绑定的请求比较实参。':'对照方式　A 提供完整参数，B 仅省略一个字段。';
