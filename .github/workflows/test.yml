@@ -20,7 +20,17 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Run local contract tests
-        run: mvn -B -ntp "-Dspring-ai.version=${{ matrix.spring }}" -DargLine=-XX:-EnableDynamicAgentLoading clean verify
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if mvn -B -ntp -U "-Dspring-ai.version=${{ matrix.spring }}" -DargLine=-XX:-EnableDynamicAgentLoading clean verify 2>&1 | tee build.log; then
+              exit 0
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Eqi 'Could not transfer artifact.*(429|Too Many Requests)' build.log; then
+              exit 1
+            fi
+            sleep "$((15 * attempt))"
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: report-${{ matrix.spring }}
