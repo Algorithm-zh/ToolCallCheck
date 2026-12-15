@@ -4,9 +4,9 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
   <name>ToolCallCheck</name>
-  <description>Local contract tests for Spring AI tool argument binding</description>
+  <description>Local contract tests for Spring AI and LangChain4j tool argument binding</description>
   <url>https://github.com/Algorithm-zh/ToolCallCheck</url>
   <licenses>
     <license>
@@ -20,12 +20,20 @@
     <maven.compiler.release>17</maven.compiler.release>
     <maven.compiler.parameters>true</maven.compiler.parameters>
     <spring-ai.version>2.1.0</spring-ai.version>
+    <langchain4j.version>1.18.0</langchain4j.version>
   </properties>
   <dependencies>
     <dependency>
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-model</artifactId>
       <version>${spring-ai.version}</version>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j</artifactId>
+      <version>${langchain4j.version}</version>
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>com.networknt</groupId>
@@ -62,6 +70,7 @@
         <configuration>
           <systemPropertyVariables>
             <tested.version>${spring-ai.version}</tested.version>
+            <langchain4j.version>${langchain4j.version}</langchain4j.version>
           </systemPropertyVariables>
         </configuration>
       </plugin>

@@ -7,7 +7,6 @@ import java.util.stream.Collectors;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.springframework.ai.tool.annotation.Tool;
 
 import static dev.toolcallcheck.ToolCallCheck.Status;
 
@@ -38,7 +37,7 @@ public record ScanReport(String owner, List<ToolResult> tools) {
 
     static ScanReport scan(Class<?> owner) {
         var tools = Arrays.stream(owner.getDeclaredMethods())
-                .filter(m -> !m.isSynthetic() && m.isAnnotationPresent(Tool.class))
+                .filter(m -> !m.isSynthetic() && ToolBinding.supports(m))
                 .sorted(Comparator.comparing(Method::getName).thenComparing(Method::toGenericString))
                 .map(ScanReport::check).toList();
         return new ScanReport(owner.getName(), tools);
