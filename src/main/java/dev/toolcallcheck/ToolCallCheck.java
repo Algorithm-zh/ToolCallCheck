@@ -96,6 +96,25 @@ public final class ToolCallCheck {
         return definition.inputSchema();
     }
 
+    /** Explore nested fields and numeric boundaries from a schema-generated baseline. */
+    public ExplorationReport explore() {
+        return explore(SchemaExample.generate(object(inputSchema())).toString());
+    }
+
+    public ExplorationReport explore(String seed) {
+        return explore(seed, 128);
+    }
+
+    /** The budget counts trials. A numeric trial makes two observations. */
+    public ExplorationReport explore(String seed, int maxTrials) {
+        if (maxTrials < 1) throw new IllegalArgumentException("maxTrials must be positive");
+        var baseline = probe(seed);
+        if (baseline.status() != Status.BOUND) {
+            throw new IllegalArgumentException("Expected a bindable example, got " + baseline);
+        }
+        return new InputExplorer(this, object(seed), maxTrials).run(definition.name());
+    }
+
     /** Opt into a modified contract. Nullability and key presence are independent. */
     public ToolCallCheck allowExplicitNull(String field) {
         var root = object(inputSchema());
