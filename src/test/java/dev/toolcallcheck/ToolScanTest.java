@@ -3,6 +3,7 @@ package dev.toolcallcheck;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,6 +41,42 @@ class ToolScanTest {
         @Tool public void list(String tag) { throw new AssertionError(); }
         @Tool public void list(int count) { throw new AssertionError(); }
         @Tool public void valid(boolean enabled) { throw new AssertionError(); }
+    }
+
+    public static class Flags {
+        @Tool public void select(String key, @ToolParam(required = false) boolean first,
+                                 @ToolParam(required = false) int second,
+                                 @ToolParam(required = false) String note) { throw new AssertionError(); }
+    }
+
+    public static class TypedIds {
+        @Tool public void select(UUID id) { throw new AssertionError(); }
+    }
+
+    @Test
+    void reduceThePayloadWithoutChangingWhichOmissionCausedTheFailure() throws Exception {
+        var report = ToolCallCheck.scan(Flags.class);
+        var result = report.tools().get(0);
+        assertEquals(Set.of("first", "second"), result.failures().keySet());
+        assertEquals(5, result.requests().size());
+        var check = ToolCallCheck.inspect(Flags.class, "select");
+        for (String field : List.of("first", "second")) {
+            var reduced = result.failures().get(field);
+            var json = new ObjectMapper().readTree(reduced.input());
+            assertTrue(json.has("key"));
+            assertFalse(json.has("note"));
+            assertFalse(json.has(field));
+            assertTrue(json.has(field.equals("first") ? "second" : "first"));
+            assertEquals(ToolCallCheck.Status.BINDING_FAILED, check.probe(reduced.input()).status());
+        }
+        java.nio.file.Files.writeString(java.nio.file.Path.of("target/toolcallcheck-scan.json"), report.toJson());
+    }
+
+    @Test
+    void invalidSyntheticBaselineIsNeitherSuccessNorAnOmissionFinding() {
+        var report = ToolCallCheck.scan(TypedIds.class);
+        assertEquals(ScanReport.Outcome.SKIPPED, report.tools().get(0).outcome());
+        assertThrows(AssertionError.class, report::verify);
     }
 
     @Test

@@ -31,6 +31,10 @@ class TravelToolsIT {
                     "Trains", "searchTrains");
             for (var entry : methods.entrySet()) {
                 Class<?> owner = loader.loadClass("com.example.springai.agents.showcase.TravelTools$" + entry.getKey());
+                var scan = ToolCallCheck.scan(owner);
+                scan.verify();
+                assertEquals(1, scan.tools().size());
+                assertEquals(3, scan.tools().get(0).requests().size());
                 var check = ToolCallCheck.inspect(owner, entry.getValue());
                 String input = "{\"from\":\"上海\",\"to\":\"北京\"}";
                 var observation = check.probe(input);

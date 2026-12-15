@@ -164,7 +164,7 @@ public final class ToolCallCheck {
         });
     }
 
-    private static ObjectNode object(String json) {
+    static ObjectNode object(String json) {
         try {
             return (ObjectNode) JSON.readTree(json);
         } catch (JsonProcessingException e) {

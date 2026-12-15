@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.ai.tool.annotation.Tool;
 
 import static dev.toolcallcheck.ToolCallCheck.Status;
@@ -63,15 +64,39 @@ public record ScanReport(String owner, List<ToolResult> tools) {
             return new ToolResult(name, signature, Outcome.SKIPPED, seed, requests, failures,
                     "Cannot establish a baseline: " + baseline.detail());
         }
-        tool.probeOmissions(seed).forEach((field, observation) -> {
+        var variants = tool.probeOmissions(seed);
+        var removable = variants.entrySet().stream().filter(e -> e.getValue().status() == Status.BOUND)
+                .map(Map.Entry::getKey).toList();
+        ObjectNode original = ToolCallCheck.object(seed);
+        variants.forEach((field, observation) -> {
             var request = Request.from(observation);
             requests.add(request);
-            if (request.status() == Status.BINDING_FAILED || request.status() == Status.INVALID_JSON) {
-                failures.put(field, request);
+            if (request.status() == Status.BINDING_FAILED) {
+                failures.put(field, reduce(tool, original, field, request, removable));
             }
         });
         Outcome outcome = failures.isEmpty() ? Outcome.PASSED : Outcome.FAILED;
         return new ToolResult(name, signature, outcome, seed, requests, failures, "");
+    }
+
+    // Keep the exact binding error AND a passing control when just the missing field is restored.
+    // Greedy and bounded: a small reproducible witness, not a proof of global minimality.
+    private static Request reduce(ToolCallCheck tool, ObjectNode seed, String missing,
+                                  Request failure, List<String> removable) {
+        var current = seed.deepCopy();
+        current.remove(missing);
+        for (String candidate : removable.stream().limit(32).toList()) {
+            var smaller = current.deepCopy();
+            smaller.remove(candidate);
+            var replay = tool.probe(smaller.toString());
+            if (replay.status() != failure.status() || !replay.detail().equals(failure.detail())) continue;
+            var control = smaller.deepCopy();
+            control.set(missing, seed.get(missing));
+            if (tool.probe(control.toString()).status() != Status.BOUND) continue;
+            current = smaller;
+            failure = Request.from(replay);
+        }
+        return failure;
     }
 
     /** Refuse incomplete coverage. Use tools() to review individual unsupported signatures. */
