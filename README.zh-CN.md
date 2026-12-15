@@ -1,0 +1,110 @@
+# ToolCallCheck
+
+[English](README.md) · 简体中文
+
+**模型给出的两个不同 ID，到了 Java 方法里，还是两个 ID 吗？**
+
+一个面向 Spring AI 的本地测试库。在 JUnit 里检查工具的参数定义、合法输入能否绑定，以及不同业务意图能否保留到 Java 方法入口。测试无需模型、API Key 或运行中的 Spring Boot 服务。
+
+[打开离线演示](docs/demo.html) · [核心实现](src/main/java/dev/toolcallcheck/ToolCallCheck.java) · [可执行案例](src/test/java/dev/toolcallcheck/IntentTest.java) · [版本记录](CHANGELOG.md)
+
+![两条只差 1 的整数 ID 经过 double 绑定后得到相同实参](docs/preview.png)
+
+## 复跑演示
+
+使用 JDK 21、Maven 3.9，编译目标为 Java 17。首次构建需要下载依赖。
+
+```sh
+mvn clean verify
+```
+
+在浏览器中打开 `target/toolcallcheck.html`，可切换 5 个案例和 10 组对照记录。页面读取本次 JUnit 测试生成的数据。仓库中的 [demo.html](docs/demo.html) 是 Spring AI 2.1.0 的固定快照，下载后直接打开即可。报告目前只展示内置案例。
+
+## 在自己的项目中测试
+
+当前提供 GitHub Release，尚未发布到 Maven Central。先在本仓库运行 `mvn install`，在使用 Spring AI 的项目里引入测试依赖，并启用 Java 编译参数 `-parameters`。若使用其他版本的 Spring AI，请在应用中显式管理版本。
+
+```xml
+<dependency>
+  <groupId>io.github.algorithm-zh</groupId>
+  <artifactId>toolcallcheck</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+```
+
+### 找到模型可以合法省略、Java 却接不住的参数
+
+```java
+import dev.toolcallcheck.ToolCallCheck;
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+
+class OrderContractTest {
+    public static class Orders {
+        @Tool(description = "查询订单")
+        public String find(String id, @ToolParam(required = false) boolean detail) {
+            throw new AssertionError("业务方法不应被执行");
+        }
+    }
+
+    @Test
+    void detailMayBeOmitted() {
+        ToolCallCheck.inspect(Orders.class, "find")
+            .verify("{\"id\":\"7\",\"detail\":false}", "detail");
+    }
+}
+```
+
+此用例应当失败。完整请求可以绑定。删掉 `detail` 后，Schema 仍接受请求，Java 无法将空值传给基本类型。将形参改为 `Boolean` 后重跑，通过绑定检查。业务代码仍需处理缺省值。
+
+`verify(seed)` 每次从完整示例移除一个顶层字段，检查 Schema 接受的变体能否成功绑定。传入额外字段名，例如 `verify(seed, "lyrics")`，表示业务明确要求它可省略。即使框架把它标成必填，测试仍会提示冲突。示例必须包含这些字段。
+
+### 验证两个输入代表不同业务意图
+
+```java
+ToolCallCheck.inspect(Examples.class, "lossy")
+    .distinguish("{\"id\":9007199254740992}", "{\"id\":9007199254740993}")
+    .requireDistinct();
+```
+
+这里引用仓库的 [Examples](src/test/java/dev/toolcallcheck/Examples.java) 测试类。上例使用 `double` 接收 ID，两条请求都会通过 Schema 校验，却得到相同的值。改用 `String` 并传入 JSON 字符串可以保留两个标识符。是否应该区分由测试作者决定。
+
+| 检查 | 结果 |
+| --- | --- |
+| `probe(json)` | 返回原始输入、状态、可见实参和诊断详情 |
+| `omissions(seed)` | 返回每个被移除的字段及对应结果，包含应被拒绝的必填字段 |
+| `distinguish(a, b)` | 两次都绑定成功后比较实参。相同为 COLLISION，不同为 DISTINCT。任一请求失败为 UNCOMPARABLE |
+| `allowExplicitNull(field)` | 创建新的测试定义，显式允许该字段为 null。原定义保持不变 |
+
+## 验证范围
+
+| 来源 | 实测观察 |
+| --- | --- |
+| [Spring AI #6723](https://github.com/spring-projects/spring-ai/issues/6723) | 省略可选 boolean 时复现反射调用异常。保留了绕开本库直接调用框架的对照测试 |
+| [Spring AI #6046](https://github.com/spring-projects/spring-ai/issues/6046) | 按问题构造的更新工具默认拒绝显式 null。测试中手动放宽 Schema 后，缺失和显式 null 都绑定为 null。使用 KEEP 和 CLEAR 枚举可保留差异 |
+| [MateClaw 音乐](https://github.com/mateaix/mateclaw/blob/28f94e069c0cd4063abba0862622d842a2574953/mateclaw-server/src/main/java/vip/mate/tool/music/MusicGenerateTool.java#L24-L30) 与 [3D 工具](https://github.com/mateaix/mateclaw/blob/28f94e069c0cd4063abba0862622d842a2574953/mateclaw-server/src/main/java/vip/mate/tool/model3d/Model3dGenerateTool.java#L28-L34) | 按参数形状构造的样例中，省略 lyrics 或 imageUrl 会被 Schema 拒绝。未验证原应用的完整运行路径 |
+| [微软 TravelTools](https://github.com/microsoft/Spring-AI-for-Beginners/blob/26dfb7623f0ec19d96869bae923f40152aac0016/06-agents/src/main/java/com/example/springai/agents/showcase/TravelTools.java) | 单独编译未修改的上游示例文件，3 个方法都正确接收中文城市，6 次省略必填字段都被拒绝 |
+
+在 Windows、JDK 21 上，Spring AI 1.1.5、2.0.0、2.1.0 分别通过 15 个内置测试及 1 个独立源码集成测试。通过表示观察值符合预期，包含故意触发的失败样例。CI 默认只跑内置测试。
+
+### 复跑独立源码验证
+
+以下命令在 PowerShell 中执行。源文件不纳入仓库。集成测试先核对 SHA-256，再用本机 JDK 关闭注解处理器并编译。
+
+```powershell
+New-Item -ItemType Directory -Force .local | Out-Null
+curl.exe -fL https://raw.githubusercontent.com/microsoft/Spring-AI-for-Beginners/26dfb7623f0ec19d96869bae923f40152aac0016/06-agents/src/main/java/com/example/springai/agents/showcase/TravelTools.java -o .local/TravelTools.java
+foreach ($v in '1.1.5','2.0.0','2.1.0') {
+    mvn "-Dspring-ai.version=$v" '-Dtest=*Test,TravelToolsIT' clean verify
+    if ($LASTEXITCODE -ne 0) { throw "验证失败 $v" }
+}
+```
+
+## 实现边界
+
+- 从 Spring AI `ToolDefinitions.from` 获取定义，用 networknt 校验 JSON Schema。只有合法请求进入框架的 `MethodToolCallback`，Mockito 记录实参。工具体和返回值转换不参与检查。
+- 支持当前类直接声明、公开、可覆盖且同名唯一的 `@Tool` 实例方法。查找时使用 Java 方法名。上下文采用固定测试值，不参与实参比较。仅在信任的测试代码上运行，类初始化和 DTO 反序列化仍可能执行用户代码。
+- 实参按字段使用 `Objects.deepEquals` 比较。自定义对象需要合适的值相等语义。省略检查只覆盖种子中提供的单个顶层字段，未探索组合。
+- 报告展示合成数据。断言可能包含输入和实参，建议用虚构样本。未覆盖模型供应商的二次 Schema 转换、业务逻辑和线上调用成功率。

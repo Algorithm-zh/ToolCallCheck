@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ToolCallCheck · 参数绑定实验</title>
+<style>
+:root{--ink:#142f34;--dim:#506364;--stroke:#cdd8d4;--ok:#006755;--bad:#a53c16;--mono:Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 5%;max-width:1290px;color:var(--ink);background:#f6f6f1;font:15px/1.7 "Segoe UI","Microsoft YaHei",sans-serif}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:2px solid;padding:30px 0 20px}
+strong{display:flex;align-items:center;gap:12px;font:700 23px var(--mono);letter-spacing:-1px}
+small,footer,.number{font:13px/1.5 var(--mono);color:var(--dim)}
+main{display:grid;grid-template-columns:210px minmax(0,1fr);gap:5%;padding:48px 0}
+aside{border-right:1px solid var(--stroke);padding-right:24px}
+nav{display:grid;margin-top:16px;gap:5px}
+button{appearance:none;background:transparent;border:0;cursor:pointer;color:inherit;padding:11px 15px;text-align:left;font:inherit;border-radius:5px}
+button:hover{background:#e3ebe6}
+button[aria-pressed=true]{background:var(--ink);color:white}
+button[aria-pressed=true] .number{color:#b5e6cd}
+.number{margin-right:14px}
+h1{font-size:clamp(24px,2.5vw,36px);line-height:1.35;letter-spacing:-1px;margin:10px 0 16px}
+p{margin:0 0 26px;color:var(--dim);max-width:52em}
+#switches{display:flex;gap:6px;flex-wrap:wrap}
+#switches button{border:1px solid var(--stroke);font-size:14px;padding:7px 12px}
+#verdict{font-weight:bold}
+#panel{margin:18px 0 16px;background:white;border:1px solid var(--stroke);border-radius:8px}
+#cases{display:grid;grid-template-columns:1fr 1fr}
+article{padding:24px;min-width:0}
+article+article{border-left:1px solid var(--stroke)}
+pre{font:15px/1.6 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap;margin:8px 0 24px}
+article pre:last-child{margin-bottom:0}
+b{font-size:13px}
+.good{color:var(--ok)}
+.bad{color:var(--bad)}
+.output{background:#eff5f0;padding:12px 14px;border-left:3px solid var(--ok)}
+.output.bad{background:#fff2eb;border-color:var(--bad)}
+summary{cursor:pointer;padding:13px 24px;color:var(--dim);font-size:14px;border-top:1px solid var(--stroke)}
+details pre{margin:4px 24px 18px;font-size:13px}
+footer{padding:18px 0 30px;border-top:1px solid var(--stroke)}
+h1{text-wrap:balance}
+@media(max-width:820px){
+main{display:block;padding:20px 0}aside{padding:0 0 22px;border:0}nav{display:flex;flex-wrap:wrap;margin-top:6px}
+nav button{padding:6px 9px;font-size:14px}.number{display:none}header{padding-top:18px}
+}
+@media(max-width:620px){#cases{display:block}article+article{border-left:0;border-top:1px solid var(--stroke)}article{padding:16px}pre{margin-bottom:14px}}
+</style>
+<header>
+<strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="7" fill="#142f34"/><path d="M6 9h5l13 18h6M6 27h5L24 9h6" fill="none" stroke="#99e5bf" stroke-width="3"/></svg>ToolCallCheck</strong>
+<small>Spring AI __VERSION__　/　JUnit 实测记录</small>
+</header>
+<main>
+<aside><small>案例索引</small><nav aria-label="选择案例"></nav></aside>
+<section>
+<small id="index"></small><h1></h1><p id="note"></p>
+<div class="line"><div id="switches" role="group" aria-label="选择参数定义"></div><span id="verdict" aria-live="polite"></span></div>
+<div id="panel"><div id="cases"></div><details><summary>查看本组使用的 JSON Schema</summary><pre id="schema"></pre></details></div>
+<small id="hint"></small>
+</section>
+</main>
+<footer><span>ToolCallCheck　/　参数绑定实验</span><span>离线报告 · 使用测试替身 · 未调用模型或业务服务</span></footer>
+<script>
+const data=__EXAMPLES__;
+const el=selector=>document.querySelector(selector);
+const labels={COLLISION:'实参相同',DISTINCT:'实参可区分',UNCOMPARABLE:'无法比较',BOUND:'绑定成功',SCHEMA_REJECTED:'约束拒绝',BINDING_FAILED:'绑定失败'};
+const style=value=>['DISTINCT','BOUND'].includes(value)?'good':'bad';
+function tag(parent,name,text,css=''){
+  const node=document.createElement(name);node.textContent=text;node.className=css;parent.append(node);return node;
+}
+function select(container,index){
+  [...container.children].forEach((item,i)=>item.setAttribute('aria-pressed',i===index));
+}
+function display(i,j){
+  const run=data[i].runs[j], active=el('#cases');
+  select(el('#switches'),j);
+  el('#verdict').textContent=labels[run.result];el('#verdict').className=style(run.result);
+  el('#schema').textContent=JSON.stringify(JSON.parse(run.schema),null,2);
+  active.replaceChildren();
+  run.observations.forEach((obs,k)=>{
+    const article=tag(active,'article',''),row=tag(article,'div','','line');
+    tag(row,'small',k?'输入 B':'输入 A');
+    tag(row,'b',labels[obs.status],style(obs.status));
+    tag(article,'pre',obs.input);
+    tag(article,'small',obs.status==='BOUND'?'Java 方法实参':'诊断详情');
+    tag(article,'pre',obs.detail||JSON.stringify(obs.arguments,null,2),'output '+style(obs.status));
+  });
+  el('#hint').textContent=['COLLISION','DISTINCT','UNCOMPARABLE'].includes(run.result)?
+    '仅对两个均通过校验且成功绑定的请求比较实参。':'对照方式　A 提供完整参数，B 仅省略一个字段。';
+}
+function openExample(i){
+  select(el('nav'),i);
+  const ex=data[i];
+  el('#index').textContent='CASE  0'+(i+1)+'  /  0'+data.length;
+  el('h1').textContent=ex.headline; el('#note').textContent=ex.note;
+  const tabs=el('#switches');tabs.replaceChildren();
+  ex.runs.forEach((run,j)=>{tag(tabs,'button',run.label).onclick=()=>display(i,j)});
+  display(i,0);
+}
+data.forEach((example,i)=>{
+  const button=tag(el('nav'),'button','');
+  tag(button,'span','0'+(i+1),'number');button.append(example.title);button.onclick=()=>openExample(i);
+});
+openExample(0);
+</script>
+</html>

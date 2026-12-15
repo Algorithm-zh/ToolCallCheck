@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ToolCallCheck · 参数绑定实验</title>
+<style>
+:root{--ink:#142f34;--dim:#506364;--stroke:#cdd8d4;--ok:#006755;--bad:#a53c16;--mono:Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 5%;max-width:1290px;color:var(--ink);background:#f6f6f1;font:15px/1.7 "Segoe UI","Microsoft YaHei",sans-serif}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:2px solid;padding:30px 0 20px}
+strong{display:flex;align-items:center;gap:12px;font:700 23px var(--mono);letter-spacing:-1px}
+small,footer,.number{font:13px/1.5 var(--mono);color:var(--dim)}
+main{display:grid;grid-template-columns:210px minmax(0,1fr);gap:5%;padding:48px 0}
+aside{border-right:1px solid var(--stroke);padding-right:24px}
+nav{display:grid;margin-top:16px;gap:5px}
+button{appearance:none;background:transparent;border:0;cursor:pointer;color:inherit;padding:11px 15px;text-align:left;font:inherit;border-radius:5px}
+button:hover{background:#e3ebe6}
+button[aria-pressed=true]{background:var(--ink);color:white}
+button[aria-pressed=true] .number{color:#b5e6cd}
+.number{margin-right:14px}
+h1{font-size:clamp(24px,2.5vw,36px);line-height:1.35;letter-spacing:-1px;margin:10px 0 16px}
+p{margin:0 0 26px;color:var(--dim);max-width:52em}
+#switches{display:flex;gap:6px;flex-wrap:wrap}
+#switches button{border:1px solid var(--stroke);font-size:14px;padding:7px 12px}
+#verdict{font-weight:bold}
+#panel{margin:18px 0 16px;background:white;border:1px solid var(--stroke);border-radius:8px}
+#cases{display:grid;grid-template-columns:1fr 1fr}
+article{padding:24px;min-width:0}
+article+article{border-left:1px solid var(--stroke)}
+pre{font:15px/1.6 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap;margin:8px 0 24px}
+article pre:last-child{margin-bottom:0}
+b{font-size:13px}
+.good{color:var(--ok)}
+.bad{color:var(--bad)}
+.output{background:#eff5f0;padding:12px 14px;border-left:3px solid var(--ok)}
+.output.bad{background:#fff2eb;border-color:var(--bad)}
+summary{cursor:pointer;padding:13px 24px;color:var(--dim);font-size:14px;border-top:1px solid var(--stroke)}
+details pre{margin:4px 24px 18px;font-size:13px}
+footer{padding:18px 0 30px;border-top:1px solid var(--stroke)}
+h1{text-wrap:balance}
+@media(max-width:820px){
+main{display:block;padding:20px 0}aside{padding:0 0 22px;border:0}nav{display:flex;flex-wrap:wrap;margin-top:6px}
+nav button{padding:6px 9px;font-size:14px}.number{display:none}header{padding-top:18px}
+}
+@media(max-width:620px){#cases{display:block}article+article{border-left:0;border-top:1px solid var(--stroke)}article{padding:16px}pre{margin-bottom:14px}}
+</style>
+<header>
+<strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="7" fill="#142f34"/><path d="M6 9h5l13 18h6M6 27h5L24 9h6" fill="none" stroke="#99e5bf" stroke-width="3"/></svg>ToolCallCheck</strong>
+<small>Spring AI 2.1.0　/　JUnit 实测记录</small>
+</header>
+<main>
+<aside><small>案例索引</small><nav aria-label="选择案例"></nav></aside>
+<section>
+<small id="index"></small><h1></h1><p id="note"></p>
+<div class="line"><div id="switches" role="group" aria-label="选择参数定义"></div><span id="verdict" aria-live="polite"></span></div>
+<div id="panel"><div id="cases"></div><details><summary>查看本组使用的 JSON Schema</summary><pre id="schema"></pre></details></div>
+<small id="hint"></small>
+</section>
+</main>
+<footer><span>ToolCallCheck　/　参数绑定实验</span><span>离线报告 · 使用测试替身 · 未调用模型或业务服务</span></footer>
+<script>
+const data=[{"title":"大整数 ID","headline":"两条不同的请求，Java 收到同一个 ID","note":"合成用例。两个整数只差 1，都符合数字类型的约束。double 在这个范围内无法逐个表示整数。将标识符以字符串传递即可保留差异。","runs":[{"label":"使用 double","schema":"{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"id\" : {\r\n      \"type\" : \"number\"\r\n    }\r\n  },\r\n  \"required\" : [ \"id\" ],\r\n  \"additionalProperties\" : false\r\n}","result":"COLLISION","observations":[{"status":"BOUND","input":"{\"id\":9007199254740992}","arguments":{"id":9.007199254740992E15},"detail":""},{"status":"BOUND","input":"{\"id\":9007199254740993}","arguments":{"id":9.007199254740992E15},"detail":""}]},{"label":"改用 String","schema":"{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"id\" : {\r\n      \"type\" : \"string\"\r\n    }\r\n  },\r\n  \"required\" : [ \"id\" ],\r\n  \"additionalProperties\" : false\r\n}","result":"DISTINCT","observations":[{"status":"BOUND","input":"{\"id\":\"9007199254740992\"}","arguments":{"id":"9007199254740992"},"detail":""},{"status":"BOUND","input":"{\"id\":\"9007199254740993\"}","arguments":{"id":"9007199254740993"},"detail":""}]}]},{"title":"可选布尔值","headline":"省略合法参数后，反射调用失败","note":"根据 Spring AI #6723 构造。先提交完整请求，再移除 detail。改用 Boolean 后，开发者仍需决定 null 对业务意味着什么。","runs":[{"label":"使用 boolean","schema":"{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"id\" : {\r\n      \"type\" : \"string\"\r\n    },\r\n    \"detail\" : {\r\n      \"type\" : \"boolean\"\r\n    }\r\n  },\r\n  \"required\" : [ \"id\" ],\r\n  \"additionalProperties\" : false\r\n}","result":"BINDING_FAILED","observations":[{"status":"BOUND","input":"{\"id\":\"7\",\"detail\":false}","arguments":{"id":"7","detail":false},"detail":""},{"status":"BINDING_FAILED","input":"{\"id\":\"7\"}","arguments":{},"detail":"java.lang.IllegalArgumentException: java.lang.NullPointerException: Cannot invoke \"java.lang.Number.intValue()\" because the return value of \"sun.invoke.util.ValueConversions.primitiveConversion(sun.invoke.util.Wrapper, Object, boolean)\" is null"}]},{"label":"改用 Boolean","schema":"{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"id\" : {\r\n      \"type\" : \"string\"\r\n    },\r\n    \"detail\" : {\r\n      \"type\" : \"boolean\"\r\n    }\r\n  },\r\n  \"required\" : [ \"id\" ],\r\n  \"additionalProperties\" : false\r\n}","result":"BOUND","observations":[{"status":"BOUND","input":"{\"id\":\"7\",\"detail\":false}","arguments":{"id":"7","detail":false},"detail":""},{"status":"BOUND","input":"{\"id\":\"7\"}","arguments":{"id":"7","detail":null},"detail":""}]}]},{"title":"目录更新","headline":"保持原位置，还是移到根目录？","note":"根据 Spring AI #6046 改写。默认定义允许省略 parentId，却不接受显式 null。第二组仅在测试中放宽约束，观察两种意图的实参。第三组用明确的操作名保留差别。","runs":[{"label":"默认定义","schema":"{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"id\" : {\r\n      \"type\" : \"string\"\r\n    },\r\n    \"parentId\" : {\r\n      \"type\" : \"integer\"\r\n    }\r\n  },\r\n  \"required\" : [ \"id\" ],\r\n  \"additionalProperties\" : false\r\n}","result":"UNCOMPARABLE","observations":[{"status":"BOUND","input":"{\"id\":\"7\"}","arguments":{"id":"7","parentId":null},"detail":""},{"status":"SCHEMA_REJECTED","input":"{\"id\":\"7\",\"parentId\":null}","arguments":{},"detail":"$.parentId: 已找到 null，必须是 integer"}]},{"label":"允许 null · 手动覆盖","schema":"{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"parentId\":{\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"null\"}]}},\"required\":[\"id\"],\"additionalProperties\":false}","result":"COLLISION","observations":[{"status":"BOUND","input":"{\"id\":\"7\"}","arguments":{"id":"7","parentId":null},"detail":""},{"status":"BOUND","input":"{\"id\":\"7\",\"parentId\":null}","arguments":{"id":"7","parentId":null},"detail":""}]},{"label":"显式操作","schema":"{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"id\" : {\r\n      \"type\" : \"string\"\r\n    },\r\n    \"action\" : {\r\n      \"type\" : \"string\",\r\n      \"enum\" : [ \"KEEP\", \"CLEAR\" ]\r\n    }\r\n  },\r\n  \"required\" : [ \"id\", \"action\" ],\r\n  \"additionalProperties\" : false\r\n}","result":"DISTINCT","observations":[{"status":"BOUND","input":"{\"id\":\"7\",\"action\":\"KEEP\"}","arguments":{"id":"7","action":"KEEP"},"detail":""},{"status":"BOUND","input":"{\"id\":\"7\",\"action\":\"CLEAR\"}","arguments":{"id":"7","action":"CLEAR"},"detail":""}]}]},{"title":"纯音乐请求","headline":"歌词标为可选，省略后却无法通过校验","note":"按 MateClaw 的参数形状构造，未运行原应用。完整请求可绑定。省略 lyrics 时，默认生成的 Schema 仍要求提供歌词。","runs":[{"label":"默认必填","schema":"{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"prompt\" : {\r\n      \"type\" : \"string\",\r\n      \"description\" : \"音乐风格\"\r\n    },\r\n    \"lyrics\" : {\r\n      \"type\" : \"string\",\r\n      \"description\" : \"歌词文本（可选）\"\r\n    },\r\n    \"instrumental\" : {\r\n      \"type\" : \"boolean\",\r\n      \"description\" : \"是否纯音乐，默认 false\"\r\n    }\r\n  },\r\n  \"required\" : [ \"prompt\", \"lyrics\", \"instrumental\" ],\r\n  \"additionalProperties\" : false\r\n}","result":"SCHEMA_REJECTED","observations":[{"status":"BOUND","input":"{\"prompt\":\"Jazz\",\"lyrics\":\"la\",\"instrumental\":true}","arguments":{"prompt":"Jazz","lyrics":"la","instrumental":true},"detail":""},{"status":"SCHEMA_REJECTED","input":"{\"prompt\":\"Jazz\",\"instrumental\":true}","arguments":{},"detail":"$: 未找到所需属性“lyrics”"}]},{"label":"显式可选","schema":"{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"prompt\" : {\r\n      \"type\" : \"string\"\r\n    },\r\n    \"lyrics\" : {\r\n      \"type\" : \"string\"\r\n    },\r\n    \"instrumental\" : {\r\n      \"type\" : \"boolean\"\r\n    }\r\n  },\r\n  \"required\" : [ \"prompt\", \"instrumental\" ],\r\n  \"additionalProperties\" : false\r\n}","result":"BOUND","observations":[{"status":"BOUND","input":"{\"prompt\":\"Jazz\",\"lyrics\":\"la\",\"instrumental\":true}","arguments":{"prompt":"Jazz","lyrics":"la","instrumental":true},"detail":""},{"status":"BOUND","input":"{\"prompt\":\"Jazz\",\"instrumental\":true}","arguments":{"prompt":"Jazz","lyrics":null,"instrumental":true},"detail":""}]}]},{"title":"文字生成 3D","headline":"去掉参考图片，能否只用文字生成？","note":"按 MateClaw 的参数形状构造，未运行原应用。仅移除 imageUrl，保留其余参数。此处验证框架定义，不推断供应商会如何处理请求。","runs":[{"label":"省略 imageUrl","schema":"{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"prompt\" : {\r\n      \"type\" : \"string\",\r\n      \"description\" : \"模型描述\"\r\n    },\r\n    \"imageUrl\" : {\r\n      \"type\" : \"string\",\r\n      \"description\" : \"参考图片 URL（可选）\"\r\n    },\r\n    \"model\" : {\r\n      \"type\" : \"string\",\r\n      \"description\" : \"模型版本\"\r\n    },\r\n    \"enableTexture\" : {\r\n      \"type\" : \"boolean\",\r\n      \"description\" : \"纹理\"\r\n    },\r\n    \"enablePbr\" : {\r\n      \"type\" : \"boolean\",\r\n      \"description\" : \"PBR 材质\"\r\n    }\r\n  },\r\n  \"required\" : [ \"prompt\", \"imageUrl\", \"model\", \"enableTexture\", \"enablePbr\" ],\r\n  \"additionalProperties\" : false\r\n}","result":"SCHEMA_REJECTED","observations":[{"status":"BOUND","input":"{\"prompt\":\"cat\",\"imageUrl\":\"sample.jpg\",\"model\":\"basic\",\"enableTexture\":true,\"enablePbr\":false}","arguments":{"prompt":"cat","imageUrl":"sample.jpg","model":"basic","enableTexture":true,"enablePbr":false},"detail":""},{"status":"SCHEMA_REJECTED","input":"{\"prompt\":\"cat\",\"model\":\"basic\",\"enableTexture\":true,\"enablePbr\":false}","arguments":{},"detail":"$: 未找到所需属性“imageUrl”"}]}]}];
+const el=selector=>document.querySelector(selector);
+const labels={COLLISION:'实参相同',DISTINCT:'实参可区分',UNCOMPARABLE:'无法比较',BOUND:'绑定成功',SCHEMA_REJECTED:'约束拒绝',BINDING_FAILED:'绑定失败'};
+const style=value=>['DISTINCT','BOUND'].includes(value)?'good':'bad';
+function tag(parent,name,text,css=''){
+  const node=document.createElement(name);node.textContent=text;node.className=css;parent.append(node);return node;
+}
+function select(container,index){
+  [...container.children].forEach((item,i)=>item.setAttribute('aria-pressed',i===index));
+}
+function display(i,j){
+  const run=data[i].runs[j], active=el('#cases');
+  select(el('#switches'),j);
+  el('#verdict').textContent=labels[run.result];el('#verdict').className=style(run.result);
+  el('#schema').textContent=JSON.stringify(JSON.parse(run.schema),null,2);
+  active.replaceChildren();
+  run.observations.forEach((obs,k)=>{
+    const article=tag(active,'article',''),row=tag(article,'div','','line');
+    tag(row,'small',k?'输入 B':'输入 A');
+    tag(row,'b',labels[obs.status],style(obs.status));
+    tag(article,'pre',obs.input);
+    tag(article,'small',obs.status==='BOUND'?'Java 方法实参':'诊断详情');
+    tag(article,'pre',obs.detail||JSON.stringify(obs.arguments,null,2),'output '+style(obs.status));
+  });
+  el('#hint').textContent=['COLLISION','DISTINCT','UNCOMPARABLE'].includes(run.result)?
+    '仅对两个均通过校验且成功绑定的请求比较实参。':'对照方式　A 提供完整参数，B 仅省略一个字段。';
+}
+function openExample(i){
+  select(el('nav'),i);
+  const ex=data[i];
+  el('#index').textContent='CASE  0'+(i+1)+'  /  0'+data.length;
+  el('h1').textContent=ex.headline; el('#note').textContent=ex.note;
+  const tabs=el('#switches');tabs.replaceChildren();
+  ex.runs.forEach((run,j)=>{tag(tabs,'button',run.label).onclick=()=>display(i,j)});
+  display(i,0);
+}
+data.forEach((example,i)=>{
+  const button=tag(el('nav'),'button','');
+  tag(button,'span','0'+(i+1),'number');button.append(example.title);button.onclick=()=>openExample(i);
+});
+openExample(0);
+</script>
+</html>

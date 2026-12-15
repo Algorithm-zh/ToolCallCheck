@@ -1,0 +1,25 @@
+name: Spring AI contracts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        spring: ['1.1.5', '2.0.0', '2.1.0']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run local contract tests
+        run: mvn -B -ntp "-Dspring-ai.version=${{ matrix.spring }}" -DargLine=-XX:-EnableDynamicAgentLoading clean verify
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report-${{ matrix.spring }}
+          path: target/toolcallcheck.html
+          if-no-files-found: error
