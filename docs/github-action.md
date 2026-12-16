@@ -17,7 +17,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - uses: Algorithm-zh/ToolCallCheck@v0.5.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.6.0
         id: tools
 ```
 
@@ -28,7 +28,7 @@ An omission scan tests every generated top-level field. If a schema says lyrics 
 For the [example module](../integration/action), replace the final step above with the following step. Adjust names to match your application.
 
 ```yaml
-      - uses: Algorithm-zh/ToolCallCheck@v0.5.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.6.0
         id: tools
         with:
           working-directory: integration/action

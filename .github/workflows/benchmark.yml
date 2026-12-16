@@ -1,0 +1,24 @@
+name: Reproduce source audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Read pinned Git objects and compare both CSV files
+        run: python3 benchmark/replay.py --check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: source-audit
+          path: target/benchmark/*.csv
+          if-no-files-found: error

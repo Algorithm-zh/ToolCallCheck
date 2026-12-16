@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. Before 1.0, minor releases may change the public API.
 
+## 0.6.0 · 2026-12-16
+
+- Add a JDK-only syntax-tree scanner for Spring AI and LangChain4j tool parameters. It can run without a target build or application classpath.
+- Publish a [pinned source audit](benchmark/README.md) covering 419 methods and 812 parameters. The replay checks both generated CSV files byte for byte.
+- Compile six unmodified LangChain4j files in the manual integration suite. Check both sides of the signed integer limits and export the exploration report.
+
 ## 0.5.0 · 2026-12-15
 
 - Add a [composite GitHub Action](docs/github-action.md) for a single Maven module. ASM discovers annotated methods in compiled classes. The action runs top-level omission checks and publishes a job summary and JSON artifact before enforcing results.

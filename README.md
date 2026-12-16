@@ -9,7 +9,9 @@
 
 Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double` and the method receives the same number twice. ToolCallCheck makes that loss of information visible in a local JUnit test.
 
-**New in 0.5.0** · [Add a GitHub Action](docs/github-action.md) to scan a Maven module without changing its POM. Get a job summary and replay JSON when a valid omission fails. Declare fields that must be optional to catch an overly strict schema. [MateClaw draft PR #710](https://github.com/mateaix/mateclaw/pull/710) applies this check's underlying idea to two media tools.
+**New in 0.6.0** · [Explore 419 tool methods and 812 direct parameters](benchmark/README.md) from a 19-repository sample. Five descriptions looked optional. Two were confirmed, two referred to nested content and one remained ambiguous.
+
+**GitHub Action** · [Add a GitHub Action](docs/github-action.md) to scan a Maven module without changing its POM. Get a job summary and replay JSON when a valid omission fails. Declare fields that must be optional to catch an overly strict schema. [MateClaw draft PR #710](https://github.com/mateaix/mateclaw/pull/710) applies this check's underlying idea to two media tools.
 
 **Cross-framework replay** · Replay one call against Spring AI and LangChain4j. Both bind `9007199254740993` to the expected `long`. Add `.0` and both deliver `9007199254740992`. [See the six inputs and results](docs/framework-comparison.md).
 
@@ -31,6 +33,14 @@ mvn clean verify
 
 Open `target/toolcallcheck.html` in a browser. It is regenerated from [the demo tests](src/test/java/dev/toolcallcheck/DemoTest.java). Expected failures in the examples are asserted by those tests.
 
+## Audit a source tree without building it
+
+```sh
+java src/main/java/dev/toolcallcheck/SourceAudit.java path/to/src/main/java target/audit.csv
+```
+
+Run from this checkout with JDK 21. The CSV points to candidate parameters by file and line. Review the wording before turning a finding into an [explicit omission test](docs/github-action.md). The [replay script](benchmark/replay.py) regenerates the public index from pinned Git objects.
+
 ## Use in a Spring AI or LangChain4j project
 
 Both adapters are optional. Keep your application's `spring-ai-model` or `dev.langchain4j:langchain4j` dependency. Use both to compare frameworks. Run `mvn install` in this checkout first. Releases are hosted on GitHub. The artifact is not published to Maven Central. Enable compiler parameter names with `-parameters` in the application and declare the test dependency.
@@ -39,7 +49,7 @@ Both adapters are optional. Keep your application's `spring-ai-model` or `dev.la
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.5.0</version>
+  <version>0.6.0</version>
   <scope>test</scope>
 </dependency>
 ```
