@@ -38,9 +38,29 @@ public final class ContractDiff {
 
     public record Change(String tool, Kind kind, String input, String before, String after, String detail) {}
 
-    public record Report(int replayed, List<Change> changes) {
+    /** Scalar values and inputs remain strings to preserve exact integers in browsers. */
+    public record Call(String input, Map<String, String> before, Map<String, String> after,
+                       String status, String detail) {
+        public Call {
+            before = Collections.unmodifiableMap(new TreeMap<>(before));
+            after = Collections.unmodifiableMap(new TreeMap<>(after));
+        }
+    }
+
+    public record Trace(String before, String after, String beforeSchema, String afterSchema, List<Call> calls) {
+        public Trace {
+            calls = List.copyOf(calls);
+        }
+    }
+
+    public record Report(int replayed, List<Change> changes, Map<String, Trace> traces) {
+        public Report(int replayed, List<Change> changes) {
+            this(replayed, changes, Map.of());
+        }
+
         public Report {
             changes = List.copyOf(changes);
+            traces = Collections.unmodifiableMap(new TreeMap<>(traces));
         }
 
         public long regressions() {
@@ -71,12 +91,19 @@ public final class ContractDiff {
         public Report compare(ToolCallCheck... candidates) {
             var current = index(candidates);
             var changes = new ArrayList<Change>();
+            var traces = new TreeMap<String, Trace>();
             int replayed = 0;
             for (var entry : tools.entrySet()) {
                 String name = entry.getKey();
                 Contract original = entry.getValue();
                 var tool = current.get(name);
+                var calls = new ArrayList<Call>();
                 if (tool == null) {
+                    for (var sample : original.samples()) {
+                        calls.add(new Call(sample.input(), sample.scalars(), Map.of(), Kind.TOOL_REMOVED.name(),
+                                "No matching exposed tool name"));
+                    }
+                    traces.put(name, new Trace(original.signature(), "", original.schema(), "", calls));
                     changes.add(new Change(name, Kind.TOOL_REMOVED, original.samples().get(0).input(),
                             original.signature(), "", "No matching exposed tool name"));
                     continue;
@@ -92,20 +119,27 @@ public final class ContractDiff {
                         };
                         changes.add(new Change(name, kind, sample.input(), original.signature(),
                                 tool.signature(), observed.detail()));
+                        calls.add(new Call(sample.input(), sample.scalars(), Map.of(), kind.name(), observed.detail()));
                         continue;
                     }
                     var actual = scalars(observed);
+                    var details = new ArrayList<String>();
                     for (var field : sample.scalars().entrySet()) {
                         String key = field.getKey();
                         if (!field.getValue().equals(actual.get(key))) {
                             String value = actual.getOrDefault(key, "<missing or non-scalar>");
+                            String detail = key + " changed from " + field.getValue() + " to " + value;
                             changes.add(new Change(name, Kind.VALUE_CHANGED, sample.input(), original.signature(),
-                                    tool.signature(), key + " changed from " + field.getValue() + " to " + value));
+                                    tool.signature(), detail));
+                            details.add(detail);
                         }
                     }
+                    calls.add(new Call(sample.input(), sample.scalars(), actual,
+                            details.isEmpty() ? "UNCHANGED" : Kind.VALUE_CHANGED.name(), String.join("\n", details)));
                 }
+                traces.put(name, new Trace(original.signature(), tool.signature(), original.schema(), tool.inputSchema(), calls));
             }
-            return new Report(replayed, changes);
+            return new Report(replayed, changes, traces);
         }
     }
 

@@ -41,6 +41,18 @@ class ContractDiffTest {
         var result = ContractDiff.read(snapshot).compare(inspect(After.class, "renamed"),
                 inspect(After.class, "search"), inspect(After.class, "page"));
         assertEquals(4, result.regressions());
+        var lookup = result.traces().get("lookup");
+        assertTrue(lookup.before().contains("Long"));
+        assertTrue(lookup.after().contains("Integer"));
+        assertEquals("TOOL_REMOVED", result.traces().get("ping").calls().get(0).status());
+        assertTrue(result.traces().get("page").calls().stream().anyMatch(c ->
+                c.input().equals("{}") && c.before().get("size").equals("10") && c.after().get("size").equals("20")));
+        assertEquals(result.replayed(), result.traces().values().stream().flatMap(t -> t.calls().stream())
+                .filter(c -> !c.status().equals("TOOL_REMOVED")).count());
+        Path file = temp.resolve("diff.json");
+        result.write(file);
+        var saved = new com.fasterxml.jackson.databind.ObjectMapper().readTree(file.toFile());
+        assertTrue(saved.path("traces").path("search").path("afterSchema").asText().contains("detail"));
         assertTrue(result.changes().stream().anyMatch(c -> c.tool().equals("lookup")
                 && c.kind() == BINDING_FAILED && c.input().equals("{\"id\":2147483648}")));
         assertTrue(result.changes().stream().anyMatch(c -> c.tool().equals("search")
@@ -56,6 +68,7 @@ class ContractDiffTest {
         var result = base.compare(inspect(Compatible.class, "moved"), inspect(Before.class, "ping"));
         assertTrue(result.replayed() > 1);
         assertEquals(0, result.regressions());
+        assertTrue(result.traces().get("lookup").calls().stream().allMatch(c -> c.status().equals("UNCHANGED")));
         result.verify();
     }
 
