@@ -74,7 +74,7 @@ function shell(){
     <button class="primary" id="open">${icon('upload')}${t('导入报告','Open report')}</button>`;
   $('#open').onclick=()=>$('#file').click();
   $('#lang').onclick=()=>{english=!english;render()};
-  $('footer').innerHTML=`<span>ToolCallCheck &nbsp; v0.8.0</span><span>${t('文件仅在本机解析','Local file processing only')}</span>
+  $('footer').innerHTML=`<span>ToolCallCheck &nbsp; v0.8.1</span><span>${t('文件仅在本机解析','Local file processing only')}</span>
     ${external(repo+'/blob/main/docs/contract-diff.md',t('使用文档','Docs'))}`;
 }
 function metric(name,value,extra=''){
@@ -194,7 +194,7 @@ function renderAudit(){
     return `<div class="flag"><span class="tag ${kind}">${status}</span>${external(f.source,f.parameter)}<small>${esc(f.method)}</small></div>`;
   }).join('');
   $('#app').innerHTML=`<div class="title"><h1>${t('开源项目评测','Source audit')}<span class="source">2026-12-16</span></h1>
-    ${external(repo+'/tree/v0.8.0/benchmark',t('数据与方法','Data & methods'))}</div>
+    ${external(repo+'/tree/v0.8.1/benchmark',t('数据与方法','Data & methods'))}</div>
     <section class="panel metrics auditmetrics">${metric(t('仓库','Repositories'),data.audit.length)}
       ${metric(t('工具方法','Tool methods'),sum('methods'))}${metric(t('直接参数','Parameters'),sum('parameters'))}
       ${metric(t('待复核线索总数','Review candidates'),sum('flags'))}</section>

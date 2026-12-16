@@ -10,7 +10,9 @@
 
 ![同一条请求由 long 改为 double 后，订单 ID 最后一位发生变化](docs/preview.png)
 
-**v0.8.0 交互式报告** · 打开 `track` 查看两个版本的 Java 实参，点击上方色条切换请求。选择 `lookup` 可复现超出 Integer 上限的输入。展开下方的签名与 JSON Schema 查看两个版本的工具定义。支持在浏览器本地导入 v0.8 生成的 `diff.json`，文件不会上传。双目录 Action 完成对比后会提供可离线打开的 `viewer.html`。
+**v0.8.1 实测** · LangChain4j 1.18.0 把 `0.10000000000000001` 和 `0.1` 都传成了 `BigDecimal("0.1")`。运行 `mvn -Dtest=DecimalBindingTest test` 可对照原生执行器复现。已提交 [上游 Issue #7612](https://github.com/langchain4j/langchain4j/issues/7612)。
+
+**交互式报告** · 打开 `track` 查看两个版本的 Java 实参，点击上方色条切换请求。选择 `lookup` 可复现超出 Integer 上限的输入。展开下方的签名与 JSON Schema 查看两个版本的工具定义。支持在浏览器本地导入 v0.8 生成的 `diff.json`，文件不会上传。双目录 Action 完成对比后会提供可离线打开的 `viewer.html`。
 
 **契约变更检测** · [比较两个版本的 Agent 工具](docs/contract-diff.md)。在刻意设计的升级示例中，两版各自的 6 个方法都通过了省略检查。把旧版能接收的请求交给新版后，发现 5 个工具的行为发生变化。
 
@@ -73,7 +75,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - uses: Algorithm-zh/ToolCallCheck@v0.8.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.8.1
 ```
 
 Action 执行 `clean compile` 后扫描 `target/classes` 中的工具，逐个省略顶层参数。找不到工具、无法检查某个方法、绑定失败或可选字段声明不匹配时，检查都会失败。查看任务摘要和 `toolcallcheck` 附件即可拿到诊断及复现输入。
@@ -96,13 +98,13 @@ GitHub 摘要会给出复现输入。附件中的 `baseline.json` 保存旧版�
 
 ## 在自己的项目中测试
 
-当前提供 GitHub Release，尚未发布到 Maven Central。先在本仓库运行 `mvn install`，在已有 `spring-ai-model` 或 `dev.langchain4j:langchain4j` 的项目里引入测试依赖，并启用 Java 编译参数 `-parameters`。两个框架均为可选依赖。跨框架对照时需要同时引入。
+当前提供 GitHub Release，尚未发布到 Maven Central。先在本仓库运行 `mvn install` 或[直接安装签名发布包](docs/central.md)。在已有 `spring-ai-model` 或 `dev.langchain4j:langchain4j` 的项目里引入测试依赖，并启用 Java 编译参数 `-parameters`。两个框架均为可选依赖。跨框架对照时需要同时引入。
 
 ```xml
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.8.0</version>
+  <version>0.8.1</version>
   <scope>test</scope>
 </dependency>
 ```

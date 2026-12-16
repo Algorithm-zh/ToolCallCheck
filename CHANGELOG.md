@@ -2,6 +2,11 @@
 
 Versions follow Semantic Versioning. Before 1.0, minor releases may change the public API.
 
+## 0.8.1 · 2026-12-16
+
+- Add a [raw executor comparison](src/test/java/dev/toolcallcheck/DecimalBindingTest.java) for two different decimals that reach a LangChain4j 1.18.0 tool as the same BigDecimal. Reported in [#7612](https://github.com/langchain4j/langchain4j/issues/7612).
+- Ship signed binaries, sources, Javadoc and the POM together in a [verifiable Central bundle](docs/central.md). GitHub releases and Maven Central publication are separate steps.
+
 ## 0.8.0 · 2026-12-16
 
 - Explore [the public demo](https://algorithm-zh.github.io/ToolCallCheck/) and the pinned source audit in Chinese or English. The browser reads local v0.8 comparison files without uploading them.

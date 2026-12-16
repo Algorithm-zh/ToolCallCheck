@@ -11,7 +11,7 @@ Both [the old module](../integration/diff/base/src/main/java/example/Orders.java
 | `ping` | `{}` | No tool with this exposed name remains. |
 | `count` | `{"limit":2147483647}` | All tested old calls still work after widening the integer and adding an optional field. |
 
-The baseline contains 48 distinct tool/input pairs. The candidate replays 47 of them. The removed tool accounts for the remaining pair. [Download the comparison](https://github.com/Algorithm-zh/ToolCallCheck/releases/download/v0.8.0/diff.json) and [the baseline](https://github.com/Algorithm-zh/ToolCallCheck/releases/download/v0.8.0/baseline.json). Each failing input is a JSON string so ordinary JSON readers can display it without rounding its numbers.
+The baseline contains 48 distinct tool/input pairs. The candidate replays 47 of them. The removed tool accounts for the remaining pair. [Download the comparison](https://github.com/Algorithm-zh/ToolCallCheck/releases/download/v0.8.1/diff.json) and [the baseline](https://github.com/Algorithm-zh/ToolCallCheck/releases/download/v0.8.1/baseline.json). Each failing input is a JSON string so ordinary JSON readers can display it without rounding its numbers.
 
 ## Inspect the result
 
@@ -44,7 +44,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - uses: Algorithm-zh/ToolCallCheck@v0.8.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.8.1
         with:
           base-directory: before
           working-directory: after

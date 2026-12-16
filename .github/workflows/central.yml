@@ -1,0 +1,76 @@
+name: Maven Central
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the signed central-bundle.zip from this GitHub release to Maven Central
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: central-${{ github.ref }}
+jobs:
+  bundle:
+    if: github.repository == 'Algorithm-zh/ToolCallCheck' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Match the release tag and retrieve the public key
+        run: |
+          version=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").findtext("{*}version"))')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$version" ]]
+          curl -fsS --retry 3 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x01497E4A0A2DD6C763E81909639F09D4A77BBFA9&options=mr' -o public.asc
+      - uses: actions/setup-java@v6
+        if: ${{ !inputs.publish }}
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test and sign without uploading
+        if: ${{ !inputs.publish }}
+        env:
+          MAVEN_GPG_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          mvn -B -ntp -Pcentral -DargLine=-XX:-EnableDynamicAgentLoading clean deploy
+          cp target/central-publishing/central-bundle.zip .
+      - name: Fetch the previously signed release for publication
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$GITHUB_REF_NAME" --pattern central-bundle.zip
+      - name: Validate coordinates, POM, JAR contents, digests and signer
+        run: python3 scripts/verify-central.py central-bundle.zip public.asc
+      - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.publish }}
+        with:
+          name: signed-bundle
+          path: central-bundle.zip
+          if-no-files-found: error
+      - name: Publish the verified bytes and wait for Central
+        if: inputs.publish
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+        run: |
+          : "${CENTRAL_USERNAME:?Add CENTRAL_USERNAME}" "${CENTRAL_PASSWORD:?Add CENTRAL_PASSWORD}"
+          auth=$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 -w0)
+          echo "::add-mask::$auth"
+          api=https://central.sonatype.com/api/v1/publisher
+          id=$(curl -fsS -H "Authorization: Bearer $auth" -F bundle=@central-bundle.zip "$api/upload?publishingType=AUTOMATIC")
+          [[ "$id" =~ ^[0-9a-fA-F-]{36}$ ]]
+          echo "Deployment $id"
+          for attempt in {1..60}; do
+            status=$(curl -fsS --retry 3 -X POST -H "Authorization: Bearer $auth" "$api/status?id=$id")
+            state=$(jq -er .deploymentState <<<"$status")
+            echo "$state"
+            case "$state" in
+              PUBLISHED) exit 0 ;;
+              FAILED) jq .errors <<<"$status"; exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "Check deployment $id in Central before attempting another upload."
+          exit 1

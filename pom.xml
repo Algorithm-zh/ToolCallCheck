@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.8.0</version>
+  <version>0.8.1</version>
   <name>ToolCallCheck</name>
   <description>Local contract tests for Spring AI and LangChain4j tool argument binding</description>
   <url>https://github.com/Algorithm-zh/ToolCallCheck</url>
@@ -14,6 +14,20 @@
       <url>https://opensource.org/license/mit</url>
     </license>
   </licenses>
+  <developers>
+    <developer>
+      <id>Algorithm-zh</id>
+      <name>Algorithm-zh</name>
+      <email>176741516+Algorithm-zh@users.noreply.github.com</email>
+      <url>https://github.com/Algorithm-zh</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/Algorithm-zh/ToolCallCheck.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/Algorithm-zh/ToolCallCheck.git</developerConnection>
+    <url>https://github.com/Algorithm-zh/ToolCallCheck</url>
+    <tag>v${project.version}</tag>
+  </scm>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.build.outputTimestamp>2026-12-16T00:00:00Z</project.build.outputTimestamp>
@@ -90,4 +104,61 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <id>central</id>
+      <build>
+        <plugins>
+          <plugin>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.3.1</version>
+            <executions>
+              <execution>
+                <phase>package</phase>
+                <goals><goal>jar-no-fork</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.11.2</version>
+            <configuration>
+              <doclint>all,-missing</doclint>
+              <detectJavaApiLink>false</detectJavaApiLink>
+            </configuration>
+            <executions>
+              <execution>
+                <phase>package</phase>
+                <goals><goal>jar</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <configuration>
+              <signer>bc</signer>
+              <bestPractices>true</bestPractices>
+            </configuration>
+            <executions>
+              <execution>
+                <phase>verify</phase>
+                <goals><goal>sign</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <!-- Only the separate release step may upload the verified archive. -->
+              <skipUpload>true</skipUpload>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

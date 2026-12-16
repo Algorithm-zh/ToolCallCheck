@@ -13,7 +13,9 @@ Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double
 
 ![A single ID changes by one after the Java parameter changes from long to double](docs/preview.png)
 
-**New in 0.8.0** · Compare every baseline request with its candidate outcome. Open a local `diff.json` in the browser or download `viewer.html` from a completed comparison. No report upload is required. [How the viewer works](docs/report-viewer.md).
+**New in 0.8.1** · [LangChain4j #7612](https://github.com/langchain4j/langchain4j/issues/7612) shows two distinct decimal inputs reaching the same `BigDecimal`. [Run the regression](src/test/java/dev/toolcallcheck/DecimalBindingTest.java) with `mvn -Dtest=DecimalBindingTest test`. [Install the signed release](docs/central.md) without building from source.
+
+**Interactive report** · Compare every baseline request with its candidate outcome. Open a local `diff.json` in the browser or download `viewer.html` from a completed comparison. No report upload is required. [How the viewer works](docs/report-viewer.md).
 
 **Contract diff** · [Check tool compatibility on pull requests](docs/contract-diff.md). Both versions of the example pass all six omission checks. Replaying the old calls reveals five affected tools, including an ID that silently changes and a default that doubles.
 
@@ -55,13 +57,13 @@ Run from this checkout with JDK 21. The CSV points to candidate parameters by fi
 
 ## Use in a Spring AI or LangChain4j project
 
-Both adapters are optional. Keep your application's `spring-ai-model` or `dev.langchain4j:langchain4j` dependency. Use both to compare frameworks. Run `mvn install` in this checkout first. Releases are hosted on GitHub. The artifact is not published to Maven Central. Enable compiler parameter names with `-parameters` in the application and declare the test dependency.
+Both adapters are optional. Keep your application's `spring-ai-model` or `dev.langchain4j:langchain4j` dependency. Use both to compare frameworks. Run `mvn install` in this checkout or [install the release files](docs/central.md). Releases are hosted on GitHub. The artifact is not published to Maven Central. Enable compiler parameter names with `-parameters` in the application and declare the test dependency.
 
 ```xml
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.8.0</version>
+  <version>0.8.1</version>
   <scope>test</scope>
 </dependency>
 ```
