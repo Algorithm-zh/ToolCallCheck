@@ -49,6 +49,9 @@ else
   scan_module "$module" "$out"
 fi
 
+if [[ -f "$out/diff.json" ]]; then
+  python3 "$GITHUB_ACTION_PATH/web/build.py" "$out/diff.json" "$out/viewer.html"
+fi
 cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
 {
   cat "$out/counts.txt"
@@ -56,5 +59,6 @@ cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
   echo "summary=$out/summary.md"
   if [[ -f "$out/diff.json" ]]; then echo "diff=$out/diff.json"; fi
   if [[ -f "$out/baseline.json" ]]; then echo "baseline=$out/baseline.json"; fi
+  if [[ -f "$out/viewer.html" ]]; then echo "viewer=$out/viewer.html"; fi
   echo "status=$status"
 } >> "$GITHUB_OUTPUT"

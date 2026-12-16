@@ -35,6 +35,9 @@ outputs:
   diff:
     description: Path to the contract diff JSON when comparison completed
     value: ${{ steps.scan.outputs.diff }}
+  viewer:
+    description: Path to the standalone HTML report for a completed comparison
+    value: ${{ steps.scan.outputs.viewer }}
   report:
     description: Absolute path to the JSON report on this runner
     value: ${{ steps.scan.outputs.report }}
@@ -59,6 +62,7 @@ runs:
           ${{ steps.scan.outputs.summary }}
           ${{ steps.scan.outputs.diff }}
           ${{ steps.scan.outputs.baseline }}
+          ${{ steps.scan.outputs.viewer }}
         if-no-files-found: error
     - name: Enforce complete coverage
       if: steps.scan.outputs.status != '0'

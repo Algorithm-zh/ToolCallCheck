@@ -88,3 +88,31 @@ jobs:
             (any(.changes[]; .tool == "track" and .detail == "id changed from 9007199254740993 to 9007199254740992")) and
             (all(.changes[]; .tool != "count"))
           ' "$DIFF"
+      - name: Render the public upgrade fixture
+        env:
+          DIFF: ${{ steps.compare.outputs.diff }}
+          VIEWER: ${{ steps.compare.outputs.viewer }}
+        run: |
+          test -s "$VIEWER"
+          python3 web/build.py "$DIFF" _site/index.html --demo
+          google-chrome --headless=new --no-sandbox --disable-gpu --dump-dom "file://$PWD/_site/index.html" > "$RUNNER_TEMP/dom.html"
+          grep -q '<mark>3</mark>' "$RUNNER_TEMP/dom.html"
+          grep -q '<mark>2</mark>' "$RUNNER_TEMP/dom.html"
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+  pages:
+    needs: [scan, diff]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the synthetic example
+        id: publish
+        uses: actions/deploy-pages@v5
