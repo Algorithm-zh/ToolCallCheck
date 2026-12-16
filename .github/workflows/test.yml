@@ -59,4 +59,5 @@ jobs:
             target/framework-comparison.json
             target/toolcallcheck-scan.json
             target/upstream-exploration.json
+            target/langchain4j-exploration.json
           if-no-files-found: error

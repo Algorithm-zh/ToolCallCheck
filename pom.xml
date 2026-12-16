@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.5.0</version>
+  <version>0.6.0</version>
   <name>ToolCallCheck</name>
   <description>Local contract tests for Spring AI and LangChain4j tool argument binding</description>
   <url>https://github.com/Algorithm-zh/ToolCallCheck</url>
@@ -16,7 +16,7 @@
   </licenses>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <project.build.outputTimestamp>2026-12-15T00:00:00Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-16T00:00:00Z</project.build.outputTimestamp>
     <maven.compiler.release>17</maven.compiler.release>
     <maven.compiler.parameters>true</maven.compiler.parameters>
     <!-- The Action loads the target project's framework versions at runtime. -->

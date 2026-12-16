@@ -42,7 +42,8 @@ class UpstreamExamplesIT {
         }
         var evidence = new Evidence(System.getProperty("tested.version"), System.getProperty("java.version"),
                 Files.readAllLines(Path.of("src/test/resources/upstream.txt")).stream()
-                        .filter(line -> !line.endsWith("/TravelTools.java")).toList(), results);
+                        .filter(line -> !line.endsWith("/TravelTools.java") && !line.contains("/langchain4j/langchain4j/"))
+                        .toList(), results);
         var json = new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(evidence);
         Files.writeString(Path.of("target/upstream-exploration.json"), json);
         assertEquals(6, results.size());
