@@ -135,6 +135,15 @@ public final class ToolCallCheck {
         return new ToolCallCheck(method, binding, binding.schema());
     }
 
+    /** Name sent to the model, independent of the Java method name. */
+    public String toolName() {
+        return binding.name();
+    }
+
+    String signature() {
+        return method.toGenericString();
+    }
+
     public String inputSchema() {
         return inputSchema;
     }
