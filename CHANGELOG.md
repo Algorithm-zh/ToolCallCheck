@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. Before 1.0, minor releases may change the public API.
 
+## 0.8.0 · 2026-12-16
+
+- Explore [the public demo](https://algorithm-zh.github.io/ToolCallCheck/) and the pinned source audit in Chinese or English. The browser reads local v0.8 comparison files without uploading them.
+- Add `traces` to `diff.json`, including signatures, schemas and scalar arguments for previously bound requests. Large numbers retain their exact text. The existing `replayed` and `changes` fields remain available.
+- Include a standalone HTML report in the two-module Action artifact. Comparison mode now requires Python 3.9+. The public deployment uses only the example modules in this repository.
+
 ## 0.7.0 · 2026-12-16
 
 - Capture previously bound synthetic requests and replay them on a different classpath with `ContractDiff`. Compare top-level scalar values, schema rejection, binding failure and removed tools.

@@ -9,7 +9,13 @@
 
 Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double` and the method receives the same number twice. ToolCallCheck makes that loss of information visible in a local JUnit test.
 
-**New in 0.7.0** · [Check tool compatibility on pull requests](docs/contract-diff.md). Both versions of the example pass all six omission checks. Replaying the old calls reveals five affected tools, including an ID that silently changes and a default that doubles.
+**[Open the live report](https://algorithm-zh.github.io/ToolCallCheck/) · [Explore the 19-repository audit](https://algorithm-zh.github.io/ToolCallCheck/#audit) · [Download the standalone viewer](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/viewer.html)**
+
+![A single ID changes by one after the Java parameter changes from long to double](docs/preview.png)
+
+**New in 0.8.0** · Compare every baseline request with its candidate outcome. Open a local `diff.json` in the browser or download `viewer.html` from a completed comparison. No report upload is required. [How the viewer works](docs/report-viewer.md).
+
+**Contract diff** · [Check tool compatibility on pull requests](docs/contract-diff.md). Both versions of the example pass all six omission checks. Replaying the old calls reveals five affected tools, including an ID that silently changes and a default that doubles.
 
 | Old call | What changed | Result |
 | --- | --- | --- |
@@ -25,9 +31,7 @@ Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double
 
 **Upstream tests** · [Six upstream methods, 98 trials](docs/upstream-replay.md). Every method passed a top-level omission scan. Three accepted JSON integers that the Java binder could not represent. The replay includes both sides of each boundary.
 
-![Two valid IDs become the same Java argument](docs/preview.png)
-
-[Download the offline report](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) and switch between the original signatures and their controls. The report contains six examples with fourteen recorded outcomes. Its labels are in Chinese.
+[Download the separate six-case tutorial](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) and switch between the original signatures and their controls. The report contains six examples with fourteen recorded outcomes. Its labels are in Chinese.
 
 ## Run the examples
 
@@ -57,7 +61,7 @@ Both adapters are optional. Keep your application's `spring-ai-model` or `dev.la
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
   <scope>test</scope>
 </dependency>
 ```

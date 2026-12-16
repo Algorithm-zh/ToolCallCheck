@@ -6,7 +6,13 @@
 
 一个面向 Spring AI 和 LangChain4j 的本地测试库。在 JUnit 里检查工具的参数定义、合法输入能否绑定，以及不同业务意图能否保留到 Java 方法入口。测试无需模型、API Key 或运行中的 Spring Boot 服务。
 
-**v0.7.0 契约变更检测** · [比较两个版本的 Agent 工具](docs/contract-diff.md)。在刻意设计的升级示例中，两版各自的 6 个方法都通过了省略检查。把旧版能接收的请求交给新版后，发现 5 个工具的行为发生变化。
+**[在线体验](https://algorithm-zh.github.io/ToolCallCheck/?zh) · [查看 19 个仓库的评测数据](https://algorithm-zh.github.io/ToolCallCheck/?zh#audit) · [下载离线报告](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/viewer.html)**
+
+![同一条请求由 long 改为 double 后，订单 ID 最后一位发生变化](docs/preview.png)
+
+**v0.8.0 交互式报告** · 打开 `track` 查看两个版本的 Java 实参，点击上方色条切换请求。选择 `lookup` 可复现超出 Integer 上限的输入。展开下方的签名与 JSON Schema 查看两个版本的工具定义。支持在浏览器本地导入 v0.8 生成的 `diff.json`，文件不会上传。双目录 Action 完成对比后会提供可离线打开的 `viewer.html`。
+
+**契约变更检测** · [比较两个版本的 Agent 工具](docs/contract-diff.md)。在刻意设计的升级示例中，两版各自的 6 个方法都通过了省略检查。把旧版能接收的请求交给新版后，发现 5 个工具的行为发生变化。
 
 | 旧请求 | 代码变化 | 新版结果 |
 | --- | --- | --- |
@@ -24,9 +30,7 @@
 
 **上游实测** · [取自三个开源仓库的 6 个工具方法](docs/upstream-replay.md)全部通过顶层字段省略检查。深入测试后，发现其中 3 个方法的 Schema 接受了超出 Java `int` 表示范围的整数。报告包含原始输入和边界对照。
 
-[下载离线演示](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) · [核心实现](src/main/java/dev/toolcallcheck/ToolCallCheck.java) · [可执行案例](src/test/java/dev/toolcallcheck/IntentTest.java) · [版本记录](CHANGELOG.md)
-
-![两个相差 1 的 ID 带上 .0 后，LangChain4j 绑定到相同的 long 值](docs/preview.png)
+[下载六案例教程](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) · [核心实现](src/main/java/dev/toolcallcheck/ToolCallCheck.java) · [可执行案例](src/test/java/dev/toolcallcheck/IntentTest.java) · [版本记录](CHANGELOG.md)
 
 ## 复跑演示
 
@@ -69,7 +73,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - uses: Algorithm-zh/ToolCallCheck@v0.7.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.8.0
 ```
 
 Action 执行 `clean compile` 后扫描 `target/classes` 中的工具，逐个省略顶层参数。找不到工具、无法检查某个方法、绑定失败或可选字段声明不匹配时，检查都会失败。查看任务摘要和 `toolcallcheck` 附件即可拿到诊断及复现输入。
@@ -98,7 +102,7 @@ GitHub 摘要会给出复现输入。附件中的 `baseline.json` 保存旧版�
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
   <scope>test</scope>
 </dependency>
 ```

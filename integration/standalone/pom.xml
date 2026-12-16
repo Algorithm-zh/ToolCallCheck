@@ -5,7 +5,7 @@
   <artifactId>standalone-consumer</artifactId>
   <version>1</version>
   <properties>
-    <toolcallcheck.version>0.7.0</toolcallcheck.version>
+    <toolcallcheck.version>0.8.0</toolcallcheck.version>
     <spring-ai.version>2.1.0</spring-ai.version>
     <maven.compiler.release>17</maven.compiler.release>
     <maven.compiler.parameters>true</maven.compiler.parameters>

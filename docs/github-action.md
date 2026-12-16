@@ -17,11 +17,11 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - uses: Algorithm-zh/ToolCallCheck@v0.7.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.8.0
         id: tools
 ```
 
-To compare two revisions, follow the [two-checkout pull request example](contract-diff.md). Set `base-directory` to enable replay. A completed comparison adds `baseline.json` and `diff.json` to the artifact and exposes `regressions` and `diff` as step outputs.
+To compare two revisions, follow the [two-checkout pull request example](contract-diff.md). Set `base-directory` to enable replay. A completed comparison adds `baseline.json`, `diff.json` and a standalone [viewer.html](report-viewer.md) to the artifact and exposes `regressions`, `diff` and `viewer` as step outputs. Comparison mode uses Python 3.9+ to bundle the HTML.
 
 ## Protect an explicit promise
 
@@ -30,7 +30,7 @@ An omission scan tests every generated top-level field. If a schema says lyrics 
 For the [example module](../integration/action), replace the final step above with the following step. Adjust names to match your application.
 
 ```yaml
-      - uses: Algorithm-zh/ToolCallCheck@v0.7.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.8.0
         id: tools
         with:
           working-directory: integration/action
