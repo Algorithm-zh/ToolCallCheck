@@ -26,16 +26,49 @@ public final class ScanCli {
     private ScanCli() {}
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 2) throw new IllegalArgumentException("Expected classes and output directories");
-        var report = scan(Path.of(args[0]), System.getenv().getOrDefault("TCC_PACKAGE", ""),
-                System.getenv().getOrDefault("TCC_OPTIONAL", ""));
-        report.write(Path.of(args[1]));
+        if (args.length < 2 || args.length > 3) {
+            throw new IllegalArgumentException("Expected classes, output directory and optional capture or snapshot file");
+        }
+        String mode = args.length == 3 ? args[2] : "";
+        boolean ok = run(Path.of(args[0]), Path.of(args[1]), mode,
+                System.getenv().getOrDefault("TCC_PACKAGE", ""), System.getenv().getOrDefault("TCC_OPTIONAL", ""));
+        if (!ok) System.exit(1);
+    }
+
+    static boolean run(Path classes, Path output, String mode, String packageName, String optional) throws IOException {
+        boolean capture = mode.equals("capture");
+        var tools = new ArrayList<ToolCallCheck>();
+        var report = scan(classes, packageName, capture ? "" : optional, mode.isEmpty() ? null : tools);
         System.out.printf("ToolCallCheck: %d passed, %d failed, %d skipped, %d errors%n",
                 report.passed(), report.failed(), report.skipped(), report.errors().size());
-        if (!report.ok()) System.exit(1);
+        report.write(output);
+        if (mode.isEmpty()) return report.ok();
+        // A failed omission in the old version is not evidence that the new version regressed.
+        // Incomplete discovery, however, must never be interpreted as a tool removal.
+        if (!report.errors().isEmpty() || report.skipped() > 0) return false;
+        try {
+            var checks = tools.toArray(ToolCallCheck[]::new);
+            if (capture) {
+                ContractDiff.capture(checks).write(output.resolve("baseline.json"));
+                return true;
+            }
+            var diff = ContractDiff.read(Path.of(mode)).compare(checks);
+            ActionReport.includeDiff(output, diff);
+            return report.ok() && diff.changes().isEmpty();
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            var errors = new ArrayList<>(report.errors());
+            errors.add("Contract diff failed: " + ex.getMessage());
+            new ActionReport(report.results(), errors).write(output);
+            return false;
+        }
     }
 
     static ActionReport scan(Path classes, String packageName, String optional) throws IOException {
+        return scan(classes, packageName, optional, null);
+    }
+
+    private static ActionReport scan(Path classes, String packageName, String optional,
+                                     List<ToolCallCheck> tools) throws IOException {
         var results = new ArrayList<ActionReport.Result>();
         var errors = new ArrayList<String>();
         var rules = new TreeSet<String>();
@@ -54,14 +87,21 @@ public final class ScanCli {
                         var type = Class.forName(name, false, ScanCli.class.getClassLoader());
                         var scan = ToolCallCheck.scan(type);
                         if (index.methods != scan.tools().size()) errors.add(name + " has unresolved tool annotations");
-                        for (var tool : scan.tools()) results.add(check(name + "#" + tool.method(), tool, rules));
+                        for (var tool : scan.tools()) {
+                            results.add(check(name + "#" + tool.method(), tool, rules));
+                            if (tools != null && tool.outcome() != Outcome.SKIPPED) {
+                                tools.add(ToolCallCheck.inspect(type, tool.method()));
+                            }
+                        }
                     } catch (ClassNotFoundException | LinkageError | RuntimeException ex) {
                         errors.add(name + " could not be scanned: " + ex);
                     }
                 }
             }
         }
-        if (results.isEmpty()) errors.add("No @Tool methods scanned. Check the module, package and dependencies.");
+        if (results.isEmpty() && (tools == null || !Files.isDirectory(classes))) {
+            errors.add("No @Tool methods scanned. Check the module, package and dependencies.");
+        }
         for (String rule : rules) errors.add("Unmatched optional field: " + rule);
         return new ActionReport(results, errors);
     }

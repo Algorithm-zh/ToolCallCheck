@@ -70,6 +70,38 @@ class ScanCliTest {
         assertFalse(ScanCli.scan(root, "", "example.Missing#run.field").ok());
     }
 
+    @Test void diffArtifactsSurviveARejectedRequestAndAnEntireRemoval() throws Exception {
+        copy(ContractDiffTest.Before.class);
+        var output = root.resolve("reports");
+        assertTrue(ScanCli.run(root, output, "capture", "", "some.new#policy.field"));
+        String snapshot = output.resolve("baseline.json").toString();
+        Path candidate = Files.createDirectory(root.resolve("new"));
+        assertFalse(ScanCli.run(candidate, output, snapshot, "", ""));
+        assertTrue(Files.readString(output.resolve("diff.json")).contains("TOOL_REMOVED"));
+        String name = ContractDiffTest.After.class.getName().replace('.', '/') + ".class";
+        Files.createDirectories(candidate.resolve(name).getParent());
+        try (var bytes = Objects.requireNonNull(getClass().getClassLoader().getResourceAsStream(name))) {
+            Files.copy(bytes, candidate.resolve(name));
+        }
+        assertFalse(ScanCli.run(candidate, output, snapshot, "", ""));
+        assertTrue(Files.readString(output.resolve("summary.md")).contains("2147483648"));
+        assertTrue(Files.readString(output.resolve("counts.txt")).contains("regressions=4"));
+    }
+
+    @Test void identicalModulesPassAndDoNotCountPriorRejections() throws Exception {
+        copy(ContractDiffTest.Before.class);
+        Path out = root.resolve("report");
+        assertTrue(ScanCli.run(root, out, "capture", "", ""));
+        assertTrue(ScanCli.run(root, out, out.resolve("baseline.json").toString(), "", ""));
+        assertTrue(Files.readString(out.resolve("counts.txt")).contains("regressions=0"));
+    }
+
+    @Test void unsupportedBaselineCannotGiveAPassingDiff() throws Exception {
+        copy(ToolScanTest.Unsupported.class);
+        assertFalse(ScanCli.run(root, root.resolve("reports"), "capture", "", ""));
+        assertFalse(Files.exists(root.resolve("reports/baseline.json")));
+    }
+
     @Test void emptyDirectoryNeverProducesAGreenCheck() throws Exception {
         var result = ScanCli.scan(root, "", "");
         assertFalse(result.ok());

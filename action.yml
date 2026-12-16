@@ -4,6 +4,9 @@ inputs:
   working-directory:
     description: Maven module relative to the workspace
     default: '.'
+  base-directory:
+    description: Optional baseline Maven module from a separate checkout in the workspace
+    default: ''
   package:
     description: Restrict discovery to one Java package and its subpackages
     default: ''
@@ -26,6 +29,12 @@ outputs:
   errors:
     description: Number of discovery errors and unmatched declarations
     value: ${{ steps.scan.outputs.errors }}
+  regressions:
+    description: Number of affected tools when comparison completed
+    value: ${{ steps.scan.outputs.regressions }}
+  diff:
+    description: Path to the contract diff JSON when comparison completed
+    value: ${{ steps.scan.outputs.diff }}
   report:
     description: Absolute path to the JSON report on this runner
     value: ${{ steps.scan.outputs.report }}
@@ -36,6 +45,7 @@ runs:
       id: scan
       shell: bash
       env:
+        TCC_BASE: ${{ inputs.base-directory }}
         TCC_MODULE: ${{ inputs.working-directory }}
         TCC_PACKAGE: ${{ inputs.package }}
         TCC_OPTIONAL: ${{ inputs.expect-optional }}
@@ -47,6 +57,8 @@ runs:
         path: |
           ${{ steps.scan.outputs.report }}
           ${{ steps.scan.outputs.summary }}
+          ${{ steps.scan.outputs.diff }}
+          ${{ steps.scan.outputs.baseline }}
         if-no-files-found: error
     - name: Enforce complete coverage
       if: steps.scan.outputs.status != '0'

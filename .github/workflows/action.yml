@@ -52,3 +52,39 @@ jobs:
             (.results[1].failures.lyrics.status == "SCHEMA_REJECTED") and
             ((.results[1].failures.lyrics.input | fromjson) == {"prompt":"sample"})
           ' "$REPORT"
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Replay the previous module against a breaking upgrade
+        id: compare
+        continue-on-error: true
+        uses: ./
+        with:
+          base-directory: integration/diff/base
+          working-directory: integration/diff/head
+          artifact-name: contract-diff
+      - name: Verify failures invisible to omission scans
+        env:
+          OUTCOME: ${{ steps.compare.outcome }}
+          PASSED: ${{ steps.compare.outputs.passed }}
+          REGRESSIONS: ${{ steps.compare.outputs.regressions }}
+          DIFF: ${{ steps.compare.outputs.diff }}
+        run: |
+          test "$OUTCOME" = failure
+          test "$PASSED" = 6
+          test "$REGRESSIONS" = 5
+          jq -e '
+            (.replayed == 47) and
+            (any(.changes[]; .tool == "lookup" and .kind == "BINDING_FAILED" and .input == "{\"id\":2147483648}")) and
+            (any(.changes[]; .tool == "page" and .kind == "VALUE_CHANGED" and .input == "{}")) and
+            (any(.changes[]; .tool == "ping" and .kind == "TOOL_REMOVED")) and
+            (any(.changes[]; .tool == "search" and .kind == "SCHEMA_REJECTED")) and
+            (any(.changes[]; .tool == "track" and .detail == "id changed from 9007199254740993 to 9007199254740992")) and
+            (all(.changes[]; .tool != "count"))
+          ' "$DIFF"
