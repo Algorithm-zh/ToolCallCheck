@@ -6,9 +6,19 @@
 
 一个面向 Spring AI 和 LangChain4j 的本地测试库。在 JUnit 里检查工具的参数定义、合法输入能否绑定，以及不同业务意图能否保留到 Java 方法入口。测试无需模型、API Key 或运行中的 Spring Boot 服务。
 
+**v0.7.0 契约变更检测** · [比较两个版本的 Agent 工具](docs/contract-diff.md)。在刻意设计的升级示例中，两版各自的 6 个方法都通过了省略检查。把旧版能接收的请求交给新版后，发现 5 个工具的行为发生变化。
+
+| 旧请求 | 代码变化 | 新版结果 |
+| --- | --- | --- |
+| `lookup({"id":2147483648})` | Long 改为 Integer | Schema 接受，Java 绑定失败 |
+| `search({"query":"sample"})` | detail 改为必填 | Schema 拒绝 |
+| `page({})` | 默认值从 10 改为 20 | 两次调用都成功，实参不同 |
+| `track({"id":9007199254740993})` | long 改为 double | 接收到的 ID 减少了 1 |
+| `ping({})` | 删除工具 | 找不到旧工具名 |
+
 **v0.6.0 源码评测** · [19 个固定版本仓库](benchmark/README.md)中，15 个仓库识别出 419 个工具方法、812 个直接参数。5 条可选性线索经复核，2 条在真实工具类上复现，2 条属于误报，1 条语义仍有歧义。[仓库统计](benchmark/coverage.csv) · [参数索引与源码行号](benchmark/parameters.csv)
 
-**自动检查** · [GitHub Action](docs/github-action.md) 可在每次提交时自动检查 Maven 模块，无需向业务项目添加测试依赖。省略字段导致绑定失败时，报告会保留复现输入。另有 [MateClaw 草稿 PR #710](https://github.com/mateaix/mateclaw/pull/710)，修复两个描述为可选、实际却必填的参数。
+**自动检查** · [GitHub Action](docs/github-action.md) 可在每次提交时自动检查 Maven 模块，无需向业务项目添加测试依赖。省略字段导致绑定失败时，报告会保留复现输入。另有 [MateClaw PR #710](https://github.com/mateaix/mateclaw/pull/710)，修复两个描述为可选、实际却必填的参数。
 
 **跨框架实测** · 同一个 `long` 参数，输入 `9007199254740993` 能保留原值。只在末尾加上 `.0`，两个框架都收到了 `9007199254740992`。[查看迁移对照](docs/framework-comparison.md)，或在离线报告里选择第 6 个案例。
 
@@ -59,7 +69,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - uses: Algorithm-zh/ToolCallCheck@v0.6.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.7.0
 ```
 
 Action 执行 `clean compile` 后扫描 `target/classes` 中的工具，逐个省略顶层参数。找不到工具、无法检查某个方法、绑定失败或可选字段声明不匹配时，检查都会失败。查看任务摘要和 `toolcallcheck` 附件即可拿到诊断及复现输入。
@@ -74,6 +84,12 @@ Action 执行 `clean compile` 后扫描 `target/classes` 中的工具，逐个�
 
 [完整配置与限制](docs/github-action.md) · [通过和失败的示例](integration/action) · [自动验证流程](.github/workflows/action.yml)
 
+### 在 PR 上检查向后兼容性
+
+使用[双目录工作流](docs/contract-diff.md#run-on-a-pull-request)分别检出 PR 的基准提交和待合并代码。将两个 Maven 模块的路径传入 `base-directory` 和 `working-directory`。Action 在两个 JVM 中运行，按模型看到的工具名配对。它会报告工具删除、约束拒绝、绑定失败和顶层标量实参变化。
+
+GitHub 摘要会给出复现输入。附件中的 `baseline.json` 保存旧版接受的请求，`diff.json` 记录变化。只保留真实绑定成功的旧输入，避免把原有失败算作新增回归。每个工具默认最多探索 128 组试验，超过预算会让检查失败。没有发现回归只说明已测样本通过。
+
 ## 在自己的项目中测试
 
 当前提供 GitHub Release，尚未发布到 Maven Central。先在本仓库运行 `mvn install`，在已有 `spring-ai-model` 或 `dev.langchain4j:langchain4j` 的项目里引入测试依赖，并启用 Java 编译参数 `-parameters`。两个框架均为可选依赖。跨框架对照时需要同时引入。
@@ -82,7 +98,7 @@ Action 执行 `clean compile` 后扫描 `target/classes` 中的工具，逐个�
 <dependency>
   <groupId>io.github.algorithm-zh</groupId>
   <artifactId>toolcallcheck</artifactId>
-  <version>0.6.0</version>
+  <version>0.7.0</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -194,7 +210,7 @@ ToolCallCheck.inspect(Examples.class, "lossy")
 | [MateClaw 音乐](https://github.com/mateaix/mateclaw/blob/28f94e069c0cd4063abba0862622d842a2574953/mateclaw-server/src/main/java/vip/mate/tool/music/MusicGenerateTool.java#L24-L30) 与 [3D 工具](https://github.com/mateaix/mateclaw/blob/28f94e069c0cd4063abba0862622d842a2574953/mateclaw-server/src/main/java/vip/mate/tool/model3d/Model3dGenerateTool.java#L28-L34) | [单独编译上游服务模块](docs/mateclaw.md)，验证省略 lyrics 或 imageUrl 的结果。离线演示仍使用重建签名 |
 | [微软 TravelTools](https://github.com/microsoft/Spring-AI-for-Beginners/blob/26dfb7623f0ec19d96869bae923f40152aac0016/06-agents/src/main/java/com/example/springai/agents/showcase/TravelTools.java) | 单独编译未修改的上游示例文件，3 个方法都正确接收中文城市，6 次省略必填字段都被拒绝 |
 
-使用 Windows、JDK 21 验证 Spring AI 1.1.5、2.0.0、2.1.0，搭配 LangChain4j 1.18.0，每个版本运行 39 个内置测试及 3 个独立源码集成测试。通过表示观察值符合预期，包含故意触发的失败样例。CI 默认只跑内置测试，手动触发工作流时加入独立源码验证。
+使用 Windows、JDK 21 验证 Spring AI 1.1.5、2.0.0、2.1.0，搭配 LangChain4j 1.18.0，每个版本运行 46 个内置测试及 3 个独立源码集成测试。通过表示观察值符合预期，包含故意触发的失败样例。CI 默认只跑内置测试，手动触发工作流时加入独立源码验证。
 
 [LangChain4j 上游示例](src/test/java/dev/toolcallcheck/LangChainExamplesIT.java)的 4 个方法均通过顶层省略测试。深入探索的 28 组试验共生成 44 条请求，其中 20 条在两个方法上触发同类整数越界问题。工具体没有执行。
 

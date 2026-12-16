@@ -17,9 +17,11 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - uses: Algorithm-zh/ToolCallCheck@v0.6.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.7.0
         id: tools
 ```
+
+To compare two revisions, follow the [two-checkout pull request example](contract-diff.md). Set `base-directory` to enable replay. A completed comparison adds `baseline.json` and `diff.json` to the artifact and exposes `regressions` and `diff` as step outputs.
 
 ## Protect an explicit promise
 
@@ -28,7 +30,7 @@ An omission scan tests every generated top-level field. If a schema says lyrics 
 For the [example module](../integration/action), replace the final step above with the following step. Adjust names to match your application.
 
 ```yaml
-      - uses: Algorithm-zh/ToolCallCheck@v0.6.0
+      - uses: Algorithm-zh/ToolCallCheck@v0.7.0
         id: tools
         with:
           working-directory: integration/action
@@ -52,6 +54,7 @@ For the first case, use `Boolean` and decide how your application treats an abse
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `working-directory` | `.` | One independently buildable Maven module, relative to the checkout. |
+| `base-directory` | empty | Separate Maven module used to capture the previous contract. Leave empty to run only the omission scan. |
 | `package` | all | Exact package plus subpackages. |
 | `expect-optional` | empty | One `fully.qualified.Class#javaMethod.field` per line. Use the binary name with `$` for nested classes and the exposed JSON name for fields. |
 | `artifact-name` | `toolcallcheck` | Choose distinct names for multiple calls in one run. |
@@ -64,5 +67,5 @@ The check fails when any tool fails, any method is skipped, no tools are scanned
 
 - Tested on Ubuntu with Bash, JDK 21 and Maven 3.9. The Action runs `clean compile` on the selected module with `-Dmaven.compiler.parameters=true`, then scans `target/classes`. A module that disables parameter names explicitly may need a compiler configuration change.
 - ASM reads method annotations before the scanner loads candidate classes. The runner uses the application's framework jars and puts its own validation and mocking dependencies first. A conflicting library version can affect binding. Confirm important findings in the application's JUnit classpath.
-- The Action checks directly declared Spring AI and LangChain4j methods and single top-level omissions. It does not infer optionality from prose or run numeric exploration. Use the JUnit API for custom inputs and nested checks.
+- The default mode checks directly declared Spring AI and LangChain4j methods and single top-level omissions. It does not infer optionality from prose. Comparison mode also explores numeric boundaries on the baseline. Use the JUnit API for custom inputs and nested checks.
 - Run with read-only permissions on disposable runners. Maven build logic, class initializers and DTO deserializers can execute project code. Reports may contain values from project schemas and diagnostics. Use synthetic examples and review artifact access.

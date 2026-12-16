@@ -2,6 +2,12 @@
 
 Versions follow Semantic Versioning. Before 1.0, minor releases may change the public API.
 
+## 0.7.0 · 2026-12-16
+
+- Capture previously bound synthetic requests and replay them on a different classpath with `ContractDiff`. Compare top-level scalar values, schema rejection, binding failure and removed tools.
+- Add `base-directory` to the [GitHub Action](docs/contract-diff.md). The gate writes a baseline, comparison and job summary before reporting regressions.
+- Add an [upgrade fixture](integration/diff) with five deliberately changed tools and a compatible widening control. Both versions pass the standalone omission scan.
+
 ## 0.6.0 · 2026-12-16
 
 - Add a JDK-only syntax-tree scanner for Spring AI and LangChain4j tool parameters. It can run without a target build or application classpath.
