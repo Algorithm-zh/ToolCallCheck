@@ -13,6 +13,8 @@ Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double
 
 ![A single ID changes by one after the Java parameter changes from long to double](docs/preview.png)
 
+**[Spring AI #7656](https://github.com/spring-projects/spring-ai/pull/7656)** · Add a second parameter and a valid `code` is rejected. Send `label` instead and the Java method receives a null code. [Replay the case](docs/spring-schema-replay.md) with `mvn -Dtest=SpringSchemaReplayTest test`.
+
 **New in 0.8.1** · [LangChain4j #7612](https://github.com/langchain4j/langchain4j/issues/7612) shows two distinct decimal inputs reaching the same `BigDecimal`. [Run the regression](src/test/java/dev/toolcallcheck/DecimalBindingTest.java) with `mvn -Dtest=DecimalBindingTest test`. [Install the signed release](docs/central.md) without building from source.
 
 **Interactive report** · Compare every baseline request with its candidate outcome. Open a local `diff.json` in the browser or download `viewer.html` from a completed comparison. No report upload is required. [How the viewer works](docs/report-viewer.md).

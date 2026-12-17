@@ -10,6 +10,8 @@
 
 ![同一条请求由 long 改为 double 后，订单 ID 最后一位发生变化](docs/preview.png)
 
+**[Spring AI 修复 PR #7656](https://github.com/spring-projects/spring-ai/pull/7656)** · 同一个过滤器，单独使用时能收到 `code="GB"`。增加另一个参数后，2.1.0 生成的 Schema 拒绝了 `code`，却接受了错误的 `label`，Java 收到的 `code` 变成了 `null`。运行 `mvn -Dtest=SpringSchemaReplayTest test` 可[复现并对照补丁结果](docs/spring-schema-replay.md)。
+
 **v0.8.1 实测** · LangChain4j 1.18.0 把 `0.10000000000000001` 和 `0.1` 都传成了 `BigDecimal("0.1")`。运行 `mvn -Dtest=DecimalBindingTest test` 可对照原生执行器复现。已提交 [上游 Issue #7612](https://github.com/langchain4j/langchain4j/issues/7612)。
 
 **交互式报告** · 打开 `track` 查看两个版本的 Java 实参，点击上方色条切换请求。选择 `lookup` 可复现超出 Integer 上限的输入。展开下方的签名与 JSON Schema 查看两个版本的工具定义。支持在浏览器本地导入 v0.8 生成的 `diff.json`，文件不会上传。双目录 Action 完成对比后会提供可离线打开的 `viewer.html`。
