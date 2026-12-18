@@ -45,7 +45,7 @@ public final class ScanCli {
         if (mode.isEmpty()) return report.ok();
         // A failed omission in the old version is not evidence that the new version regressed.
         // Incomplete discovery, however, must never be interpreted as a tool removal.
-        if (!report.errors().isEmpty() || report.skipped() > 0) return false;
+        if (!report.errors().isEmpty() || tools.size() != report.results().size()) return false;
         try {
             var checks = tools.toArray(ToolCallCheck[]::new);
             if (capture) {
@@ -89,7 +89,7 @@ public final class ScanCli {
                         if (index.methods != scan.tools().size()) errors.add(name + " has unresolved tool annotations");
                         for (var tool : scan.tools()) {
                             results.add(check(name + "#" + tool.method(), tool, rules));
-                            if (tools != null && tool.outcome() != Outcome.SKIPPED) {
+                            if (tools != null && tool.hasBaseline()) {
                                 tools.add(ToolCallCheck.inspect(type, tool.method()));
                             }
                         }
@@ -108,7 +108,7 @@ public final class ScanCli {
 
     private static ActionReport.Result check(String name, ScanReport.ToolResult tool, Set<String> rules) {
         Map<String, Request> failures = new LinkedHashMap<>(tool.failures());
-        if (!rules.isEmpty() && tool.outcome() != Outcome.SKIPPED) {
+        if (!rules.isEmpty() && tool.hasBaseline()) {
             var seed = ToolCallCheck.object(tool.seed());
             seed.fieldNames().forEachRemaining(field -> {
                 if (!rules.remove(name + "." + field)) return;

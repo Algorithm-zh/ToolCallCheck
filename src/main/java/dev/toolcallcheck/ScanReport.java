@@ -28,6 +28,10 @@ public record ScanReport(String owner, List<ToolResult> tools) {
             requests = List.copyOf(requests);
             failures = Collections.unmodifiableMap(new LinkedHashMap<>(failures));
         }
+
+        boolean hasBaseline() {
+            return !requests.isEmpty() && requests.get(0).status() == Status.BOUND;
+        }
     }
 
     public ScanReport {
@@ -53,6 +57,8 @@ public record ScanReport(String owner, List<ToolResult> tools) {
         try {
             tool = ToolCallCheck.inspect(method.getDeclaringClass(), name);
             seed = SchemaExample.generate(JSON.readTree(tool.inputSchema())).toString();
+        } catch (ToolCallCheck.DuplicateParameter ex) {
+            return new ToolResult(name, signature, Outcome.FAILED, seed, requests, failures, ex.getMessage());
         } catch (IllegalArgumentException | JsonProcessingException ex) {
             return new ToolResult(name, signature, Outcome.SKIPPED, seed, requests, failures, ex.getMessage());
         }

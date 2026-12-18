@@ -2,6 +2,11 @@
 
 Versions follow Semantic Versioning. Before 1.0, minor releases may change the public API.
 
+## Unreleased
+
+- Detect [duplicate LangChain4j parameter names](https://github.com/langchain4j/langchain4j/issues/7644) before schema generation. Report the affected method without losing sibling results or writing an incomplete baseline.
+- Exclude framework-managed LangChain4j arguments from name checks and recorded values.
+
 ## 0.8.1 · 2026-12-16
 
 - Add a [raw executor comparison](src/test/java/dev/toolcallcheck/DecimalBindingTest.java) for two different decimals that reach a LangChain4j 1.18.0 tool as the same BigDecimal. Reported in [#7612](https://github.com/langchain4j/langchain4j/issues/7612).

@@ -34,6 +34,17 @@ class ScanCliTest {
         }
     }
 
+    @Test void ambiguousParametersBlockCaptureWithoutHidingOtherTools() throws Exception {
+        copy(LangChainTest.Routes.class);
+        var out = root.resolve("report");
+        assertFalse(ScanCli.run(root, out, "capture", "", ""));
+        assertFalse(Files.exists(out.resolve("baseline.json")));
+        assertTrue(Files.readString(out.resolve("summary.md")).contains("1 passed · 2 failed · 0 skipped · 0 errors"));
+        var scan = ScanCli.scan(root, "", LangChainTest.Routes.class.getName() + "#weather.city");
+        assertTrue(scan.errors().isEmpty());
+        assertEquals(3, scan.failed());
+    }
+
     @Test void findsBothFrameworksWithoutStartingTheApplication() throws Exception {
         copy(Unrelated.class);
         copy(ToolScanTest.Fixed.class);

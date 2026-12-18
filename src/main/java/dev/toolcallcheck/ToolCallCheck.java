@@ -103,6 +103,12 @@ public final class ToolCallCheck {
     private final String inputSchema;
     private final JsonSchema schema;
 
+    static final class DuplicateParameter extends IllegalArgumentException {
+        DuplicateParameter(String tool, String name, String first, String second) {
+            super("Tool '%s' exposes '%s' for both '%s' and '%s'".formatted(tool, name, first, second));
+        }
+    }
+
     private ToolCallCheck(Method method, ToolBinding binding, String inputSchema) {
         this.method = method;
         this.binding = binding;

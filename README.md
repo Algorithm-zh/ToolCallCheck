@@ -105,10 +105,16 @@ The report preserves the original requests and a smaller replay input for each f
 | Outcome | Interpretation |
 | --- | --- |
 | PASSED | The baseline bound, and every schema-accepted single omission bound. Required fields may be rejected normally. |
-| FAILED | At least one schema-accepted omission failed binding. See `failures` for replay inputs. |
+| FAILED | An accepted omission failed binding (see `failures`), or two parameters share a name (see `detail`). |
 | SKIPPED | The signature was unsupported or no usable baseline could be generated. Supply a domain-specific example to `inspect(...).verify(...)` when applicable. |
 
 Strict verification fails on FAILED and SKIPPED. Scanning a class with no declared tools throws. Example generation covers common scalars, enums, objects and arrays up to 12 levels deep. It does not solve arbitrary constraints or expand recursive references. Reduction tries up to 32 other fields per failure. It accepts a smaller input only if the same diagnostic recurs and restoring the target field makes binding succeed. The result is not guaranteed to be globally minimal.
+
+### Catch duplicate LangChain4j parameter names
+
+On `main`, the scanner detects [LangChain4j #7644](https://github.com/langchain4j/langchain4j/issues/7644) before generating a request. For example, `plan(@P(name = "to") String from, String to)` exposes one JSON key for both the origin and destination. A call with `{"to":"Paris"}` can populate both arguments with Paris. Remove the alias to expose `from` and `to` separately.
+
+`inspect` throws for this declaration. A class scan reports `FAILED` with both Java names, continues scanning sibling methods and blocks baseline capture. Run [the regression tests](src/test/java/dev/toolcallcheck/LangChainTest.java) with `mvn -Dtest=LangChainTest test`. This check is not included in v0.8.1.
 
 ### Explore nested inputs and numeric boundaries
 
@@ -173,7 +179,7 @@ This example uses the [test fixtures](src/test/java/dev/toolcallcheck/Examples.j
 
 The library reads the framework's tool definition, validates JSON with networknt, then passes accepted inputs through Spring AI's `MethodToolCallback` or LangChain4j's `DefaultToolExecutor`. Mockito records the typed arguments at the receiver. The tool body is skipped. No provider-specific schema rewriting, result conversion or business behavior is tested.
 
-Use trusted local classes and synthetic inputs. Class initialization and DTO deserializers can still run. Diagnostics can contain supplied data. Methods must be declared directly, public, overridable, uniquely named and annotated with `@Tool`. Comparisons use `Objects.deepEquals` on individual arguments, so DTOs need value equality. `ToolContext`, `@ToolMemoryId` and `InvocationContext` are excluded. Use the Java method name for discovery. LangChain4j arguments use the exposed `@P` name when set.
+Use trusted local classes and synthetic inputs. Class initialization and DTO deserializers can still run. Diagnostics can contain supplied data. Methods must be declared directly, public, overridable, uniquely named and annotated with `@Tool`. Comparisons use `Objects.deepEquals` on individual arguments, so DTOs need value equality. The scanner excludes `ToolContext`, `@ToolMemoryId`, `InvocationContext`, `InvocationParameters` and `LangChain4jManaged`. Use the Java method name for discovery. LangChain4j arguments use the exposed `@P` name when set.
 
 ## Evidence and scope
 

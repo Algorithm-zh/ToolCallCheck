@@ -146,10 +146,16 @@ report.verify();
 | 状态 | 如何理解 |
 | --- | --- |
 | PASSED | 完整样例和 Schema 允许的单字段省略请求均能绑定。缺失必填字段时被拒绝属于预期行为。 |
-| FAILED | Schema 接受了请求，但 Java 绑定失败。可用 `failures` 下的输入复跑。 |
+| FAILED | 省略字段后绑定失败时，查看 `failures` 中的复现输入。对外参数名重复时，查看 `detail` 中的冲突信息。 |
 | SKIPPED | 方法签名不支持，或自动样例无法绑定。可根据场景改用 `inspect(...).verify(...)` 提供样例。 |
 
 `verify()` 遇到失败或跳过都会抛出断言错误。没有任何工具的类会抛出异常。自动生成支持常见标量、枚举、对象和数组，嵌套深度上限为 12。暂不展开递归引用或求解任意约束。
+
+### 检查 LangChain4j 参数重名
+
+在 `plan(@P(name = "to") String from, String to)` 中，起点和终点都对应 JSON 字段 `to`。模型传入 `{"to":"Paris"}`，两个实参就可能都变成 Paris。删除别名即可分别暴露 `from` 和 `to`。这个案例源于 [LangChain4j #7644](https://github.com/langchain4j/langchain4j/issues/7644)。
+
+`main` 分支已加入检测，v0.8.1 尚未包含。遇到重名时，`inspect` 会抛出异常，类扫描会将该方法标记为 `FAILED`，列出两个 Java 形参名，继续检查其他方法并阻止生成不完整的基线。检测会排除 `@ToolMemoryId`、`InvocationContext`、`InvocationParameters` 和 `LangChain4jManaged`。运行 `mvn -Dtest=LangChainTest test` 可验证[回归用例](src/test/java/dev/toolcallcheck/LangChainTest.java)。
 
 ### 深入检查嵌套字段和数值边界
 
