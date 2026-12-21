@@ -1,0 +1,71 @@
+.intro,.setup{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;padding:clamp(40px,5vw,80px) 0}
+.intro>*,.setup>*{min-width:0}
+.kicker,.lab small,.labfoot,.pitch small{font:13px/1.5 var(--mono)}
+.kicker{text-transform:uppercase;color:var(--brand);font-weight:bold;letter-spacing:1.3px;display:flex;align-items:center;gap:12px}
+.kicker:before{content:"";width:30px;height:2px;background:currentColor}
+.pitch h1{display:block;margin:22px 0;font:600 clamp(42px,4.7vw,65px)/1.08 "Georgia","Cambria",serif;letter-spacing:-.055em}
+:lang(zh) .pitch h1{font-family:"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.22;letter-spacing:-.04em}
+.pitch h1 span{color:var(--brand)}
+.pitch p,.setup p{font-size:17px;line-height:1.66;color:#465e65;max-width:475px}
+.cta,.lab strong,.verdict,.labfoot,.capture-row,.switches,.formats,.star{display:flex;align-items:center}
+.cta{gap:24px;margin:30px 0 14px;flex-wrap:wrap}
+.cta a,.setup a,.labfoot a,.star a{font-weight:600;color:var(--brand);width:fit-content}
+.cta .primary{padding:13px 20px;color:white}
+.pitch small{color:#52666a;font-size:12px}
+.pitch small code{font-weight:bold;color:var(--ink)}
+.lab{padding:26px 32px 19px;background-color:#102e30;color:#f6fafa;border-radius:17px;box-shadow:0 22px 36px -24px #083a3c82;background-image:radial-gradient(#aacbd313 .9px,transparent 1px);background-size:14px 14px}
+.lab strong{font:600 17px var(--mono);gap:9px}
+.lab strong svg,.labfoot a{color:#83e7c8}
+.lab small,.labfoot{color:#abc7c7;font-size:12px}
+.switches{gap:4px;background:#082325;padding:4px;border:1px solid #305052;border-radius:9px;margin:24px 0 20px}
+.switches button{flex:1;justify-content:center;font:600 15px/34px var(--mono);color:#c4dbd8;border-radius:5px;white-space:nowrap}
+.switches button:last-child{font-size:13px;flex:1.55}
+.switches button:hover{background:#294548}
+.switches button[aria-pressed=true]{background:#98efd0;color:#102d2b}
+#capture pre{font-size:clamp(17px,1.62vw,23px);margin:3px 0 18px;letter-spacing:-.045em}
+.capture-row{padding:10px 0;border-top:1px solid #355354;justify-content:space-between;font:15px var(--mono);color:#bbd6d1}
+.capture-row code{font-size:clamp(20px,2vw,28px);letter-spacing:-.035em;color:white}
+.capture-row mark{color:#123239;background:#98efd0}
+.capture-row+.capture-row mark{background:#ffc789}
+.verdict{color:#98efd0;gap:8px;font-weight:650;margin:13px 0 21px}
+.verdict.loss{color:#ffca87}
+.labfoot{gap:7px;padding-top:16px;border-top:1px solid #355354}
+.labfoot a{margin-left:auto;gap:4px}
+.setup{border-block:1px solid #cfdcdc;padding:38px 0;align-items:start}
+.setup h2{font-size:26px;letter-spacing:-.04em}
+.setup p{font-size:15px;margin:10px 0 17px}
+.setup p code{white-space:nowrap}
+.snippet{border:1px solid var(--line);border-radius:11px;background:white;overflow:hidden}
+.snippet .line{border-bottom:1px solid var(--line);padding:0 18px;font-size:13px}
+.formats{gap:20px}
+.formats button{padding:12px 0 10px;border-bottom:2px solid transparent}
+.formats button[aria-pressed=true]{border-color:var(--brand);font-weight:bold;color:var(--brand)}
+.snippet pre{padding:20px;color:#084f48;font-size:14px}
+.star{margin-top:25px;gap:7px;flex-wrap:wrap;color:#466267}
+@media(max-width:1080px){
+  .intro,.setup{gap:4%}.lab{padding:22px}.cta{gap:14px}.bar,nav,.actions{gap:15px}
+  .cta .primary{padding:11px 14px}.bar .brand{font-size:19px}
+  .actions .primary{font-size:13px;padding:8px 10px}.actions .lang{padding-right:10px}
+}
+@media(max-width:900px){
+  .bar .actions a{display:none}
+  .capture-row code{font-size:18px}
+  .labfoot,.lab small{font-size:11px}
+  .pitch p{font-size:15px}.pitch h1{font-size:37px}.cta{font-size:13px}
+}
+@media(max-width:800px){
+  .intro,.setup{grid-template-columns:100%;gap:28px;max-width:580px;margin:auto;padding:32px 0}
+  .pitch p,.setup p{max-width:none}.pitch h1{font-size:clamp(34px,9vw,52px);margin:16px 0}
+  .cta{margin:21px 0 10px}.pitch small,.kicker{font-size:11px}
+  .capture-row code{font-size:clamp(17px,5.3vw,25px)}
+  nav{justify-content:space-between;font-size:13px;gap:6px}
+  .lab{padding:18px 16px}.snippet pre{font-size:12px;padding:14px}
+  .switches{margin:16px 0}.switches button:last-child{font-size:11px}
+  .bar .brand{font-size:18px}.labfoot{flex-wrap:wrap}.setup h2{font-size:23px}
+}
+@media(max-width:410px){
+  .snippet .line{padding:0 10px}.formats{gap:13px}
+  .actions .primary{padding:7px}.actions .primary svg,nav svg,.labfoot>svg{display:none}
+  .capture-row{font-size:13px}.cta .primary{padding:10px}.cta{gap:12px}
+  .pitch small{font-size:10px}.lab strong{font-size:15px}
+}

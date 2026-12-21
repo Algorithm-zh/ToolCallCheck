@@ -20,10 +20,10 @@ const paths = {
   reset:'M4 10a8 8 0 1 1 1 7M4 4v6h6'
 };
 const icon = name=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
-let english = navigator.language.startsWith('en') && !navigator.languages.some(l=>l.startsWith('zh'));
-if(location.search.includes('zh')) english = false;
+const params = new URLSearchParams(location.search);
+let english = params.has('en') || (!params.has('zh') && !navigator.language.startsWith('zh'));
 let report=data.report, imported=false, tools=[], tool, index=0, only=false, timer, sort='methods', query='';
-let audit=location.hash==='#audit';
+const home = () => data.demo && !['#audit','#diff'].includes(location.hash);
 const kinds = {
   UNCHANGED:['未变化','Unchanged','ok'],
   BINDING_FAILED:['绑定失败','Binding failed','bad'],
@@ -68,7 +68,9 @@ function load(value,local){
 }
 function shell(){
   document.documentElement.lang=english?'en':'zh-CN';
-  $('nav').innerHTML=`<a href="#diff" aria-current="${!audit}">${icon('compare')}${t('契约对比','Contract diff')}</a>
+  const audit=location.hash==='#audit';
+  const start=data.demo?`<a href="#start" aria-current="${home()}">${t('快速上手','Start')}</a>`:'';
+  $('nav').innerHTML=`${start}<a href="#diff" aria-current="${!home()&&!audit}">${icon('compare')}${t('契约对比','Contract diff')}</a>
       <a href="#audit" aria-current="${audit}">${icon('chart')}${t('开源评测','Source audit')}</a>`;
   $('.actions').innerHTML=`<button class="lang" id="lang">${t('EN','中文')}</button>${external(repo,'GitHub')}
     <button class="primary" id="open">${icon('upload')}${t('导入报告','Open report')}</button>`;
@@ -82,7 +84,8 @@ function metric(name,value,extra=''){
 }
 function render(){
   shell();
-  if(audit) return renderAudit();
+  if(home()) return renderStart();
+  if(location.hash==='#audit') return renderAudit();
   const all=tools.flatMap((r,i)=>r.calls.map((c,j)=>({i,j,s:c.status})));
   const good=all.filter(c=>c.s==='UNCHANGED').length;
   const removed=all.length-report.replayed;
@@ -227,12 +230,12 @@ $('#file').onchange=async e=>{
   try{
     if(file.size>16*1024*1024)throw Error();
     load(JSON.parse(await file.text()),true);
-    audit=false; location.hash='diff';render();
+    location.hash='diff';render();
     toast(t('已在本地读取报告','Report opened locally'));
   }catch{
     toast(t('请选择 v0.8+ 的 diff.json，最大 16 MB','Choose a v0.8+ diff.json up to 16 MB'));
   }
 };
-window.addEventListener('hashchange',()=>{audit=location.hash==='#audit';render()});
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 load(data.report,false);
-render();
+window.addEventListener('DOMContentLoaded',render);

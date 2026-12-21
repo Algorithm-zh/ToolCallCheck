@@ -3,15 +3,32 @@
 [![Java tool contracts](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/test.yml/badge.svg)](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/test.yml)
 [![Action smoke test](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/action.yml/badge.svg)](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/action.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-145c50)](LICENSE)
-[Install from Maven Central](#use-in-a-spring-ai-or-langchain4j-project) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/Algorithm-zh/ToolCallCheck/releases) · [Changelog](CHANGELOG.md)
+[Maven Central · 0.8.1](https://central.sonatype.com/artifact/io.github.algorithm-zh/toolcallcheck/0.8.1) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/Algorithm-zh/ToolCallCheck/releases) · [Changelog](CHANGELOG.md)
 
-**Test what a Java tool actually receives when an AI agent sends valid JSON.**
+**Test the Java arguments that Spring AI and LangChain4j tools actually receive.** Run locally in JUnit without a model, API key or running application.
 
-Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double` and the method receives the same number twice. ToolCallCheck makes that loss of information visible in a local JUnit test.
+Change an order ID from `long` to `double`. The same JSON passes validation and binds successfully, but `9007199254740993` arrives as `9007199254740992`.
 
-**[Open the live report](https://algorithm-zh.github.io/ToolCallCheck/) · [Explore the 19-repository audit](https://algorithm-zh.github.io/ToolCallCheck/#audit) · [Download the standalone viewer](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/viewer.html)**
+[**Try three IDs in your browser**](https://algorithm-zh.github.io/ToolCallCheck/?en) · [Download the Maven starter](https://algorithm-zh.github.io/ToolCallCheck/toolcallcheck-starter.zip) · [Add to your project](#use-in-a-spring-ai-or-langchain4j-project) · [GitHub Action](docs/github-action.md)
 
-![A single ID changes by one after the Java parameter changes from long to double](docs/preview.png)
+[![Compare the Java long and double values for adjacent IDs](docs/quickstart.png)](https://algorithm-zh.github.io/ToolCallCheck/?en)
+
+## Catch the change in JUnit
+
+1. [Download the ZIP](https://algorithm-zh.github.io/ToolCallCheck/toolcallcheck-starter.zip), unzip it and run `mvn test` next to `pom.xml` with JDK 21 and Maven 3.9. The first run downloads dependencies from Maven Central.
+2. Expect three passing tests. The third asserts that both frameworks bind two distinct IDs to the same `double`.
+3. In [OrderIdTest.java](web/starter/src/test/java/example/OrderIdTest.java), change the first `track(long id)` to `track(double id)`. Run the tests again. The first test now fails on this assertion.
+
+```java
+ToolCallCheck.inspect(Orders.class, "track")
+    .probe("{\"id\":9007199254740993}")
+    .requireExactInteger("id");
+```
+
+The browser replays values recorded in CI. The local tests run the native binders and capture the arguments without executing the tool body. [Inspect all 48 baseline calls](https://algorithm-zh.github.io/ToolCallCheck/#diff) · [Explore the 19-repository audit](https://algorithm-zh.github.io/ToolCallCheck/#audit) · [Download the offline report](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/viewer.html)
+
+<details>
+<summary>More reproductions · Spring AI nested schemas, LangChain4j decimal precision and tool upgrades</summary>
 
 **[Spring AI #7656](https://github.com/spring-projects/spring-ai/pull/7656)** · Add a second parameter and a valid `code` is rejected. Send `label` instead and the Java method receives a null code. [Replay the case](docs/spring-schema-replay.md) with `mvn -Dtest=SpringSchemaReplayTest test`.
 
@@ -36,6 +53,8 @@ Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double
 **Upstream tests** · [Six upstream methods, 98 trials](docs/upstream-replay.md). Every method passed a top-level omission scan. Three accepted JSON integers that the Java binder could not represent. The replay includes both sides of each boundary.
 
 [Download the separate six-case tutorial](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) and switch between the original signatures and their controls. The report contains six examples with fourteen recorded outcomes. Its labels are in Chinese.
+
+</details>
 
 ## Run the examples
 

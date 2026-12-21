@@ -2,6 +2,7 @@
 import json
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -14,6 +15,36 @@ def check(browser, url, width, language):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("request", lambda request: requests.append(request.url))
     page.goto(url, timeout=35000)
+    data = json.loads(page.text_content("#dataset"))
+    if data["demo"]:
+        page.wait_for_selector("#starter")
+        assert page.locator("mark").all_text_contents() == ["3", "2"]
+        for i, end, diff in [(0, "9007199254740992", []), (2, "9223372036854775807", ["7", "8"])]:
+            page.click(f'[data-id="{i}"]')
+            assert page.locator("mark").all_text_contents() == diff
+            assert end in page.inner_text(".snippet pre")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert page.eval_on_selector_all(".capture-row code", "els => els.every(e => e.offsetHeight < 40)")
+        page.click('[data-format="Maven"]')
+        assert "<version>0.8.1</version>" in page.inner_text(".snippet pre")
+        page.click('[data-format="Gradle"]')
+        assert "io.github.algorithm-zh:toolcallcheck:0.8.1" in page.inner_text(".snippet pre")
+        with page.expect_download() as event:
+            page.click("#starter")
+        with zipfile.ZipFile(event.value.path()) as archive:
+            for path in ("pom.xml", "README.md", "src/test/java/example/OrderIdTest.java",
+                         "src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker"):
+                assert archive.read(path).decode() == (Path(__file__).parent / "starter" / path).read_text(encoding="utf8")
+            assert len(archive.namelist()) == 5 and "LICENSE" in archive.namelist()
+        page.click("#inspect")
+        assert "9223372036854775807" in page.inner_text(".payload pre")
+        page.click('nav a[href="#start"]')
+        page.click('[data-id="1"]')
+        page.click("#inspect")
+    else:
+        assert "starter" not in data
+        assert page.locator('nav a[href="#start"]').count() == 0
+        page.locator(".items button").filter(has_text="track").click()
     page.wait_for_selector(".toolname")
     assert page.locator(".toolname h2").inner_text() == "track"
     assert page.locator(".field code").all_text_contents() == ["9007199254740993", "9007199254740992"]
@@ -32,7 +63,6 @@ def check(browser, url, width, language):
         return [document.querySelector('.toolname h2').textContent,
                 document.querySelector('.payload pre').textContent]
     })""")
-    data = json.loads(page.text_content("#dataset"))
     expected = [[tool, call["input"]] for tool, row in data["report"]["traces"].items() for call in row["calls"]]
     assert sorted(results) == sorted(expected)
     page.locator(".items button").first.click()
@@ -49,7 +79,7 @@ def check(browser, url, width, language):
     page.select_option("#sort", "parameters")
     assert page.inner_text(".repo b") == "418"
     page.click("#lang")
-    page.locator("nav a").first.click()
+    page.click('nav a[href="#diff"]')
     page.wait_for_selector("#save")
     with tempfile.TemporaryDirectory() as tmp:
         file = Path(tmp) / "diff.json"
@@ -68,6 +98,10 @@ def check(browser, url, width, language):
         file.write_text(json.dumps(value), encoding="utf8")
         page.set_input_files("#file", str(file))
         page.wait_for_selector("#reset")
+        if data["demo"]:
+            page.click('nav a[href="#start"]')
+            page.click("#inspect")
+            page.wait_for_selector("#reset")
         page.locator("summary").first.click()
         assert hostile in page.inner_text(".schema")
         assert page.locator("img").count() == 0

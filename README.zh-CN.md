@@ -2,13 +2,30 @@
 
 [English](README.md) · 简体中文 · [从 Maven Central 安装](#在自己的项目中测试)
 
-**模型给出的两个不同 ID，到了 Java 方法里，还是两个 ID 吗？**
+**在 JUnit 中检查 Spring AI 和 LangChain4j 工具实际收到的 Java 参数。** 无需模型、API Key 或运行中的应用。
 
-一个面向 Spring AI 和 LangChain4j 的本地测试库。在 JUnit 里检查工具的参数定义、合法输入能否绑定，以及不同业务意图能否保留到 Java 方法入口。测试无需模型、API Key 或运行中的 Spring Boot 服务。
+把订单工具的 `long id` 改为 `double id`。同一条 JSON 仍然能通过校验，绑定也成功了，订单号却从 `9007199254740993` 变成了 `9007199254740992`。
 
-**[在线体验](https://algorithm-zh.github.io/ToolCallCheck/?zh) · [查看 19 个仓库的评测数据](https://algorithm-zh.github.io/ToolCallCheck/?zh#audit) · [下载离线报告](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/viewer.html)**
+[**切换三个 ID 看实测值**](https://algorithm-zh.github.io/ToolCallCheck/?zh) · [下载 Maven 示例](https://algorithm-zh.github.io/ToolCallCheck/toolcallcheck-starter.zip) · [接入自己的项目](#在自己的项目中测试) · [接入 GitHub Actions](#在-github-上自动检查)
 
-![同一条请求由 long 改为 double 后，订单 ID 最后一位发生变化](docs/preview.png)
+[![切换相邻 ID，比较 Java 的 long 和 double 实参](docs/quickstart-zh.png)](https://algorithm-zh.github.io/ToolCallCheck/?zh)
+
+## 让测试抓住这次变化
+
+1. [下载示例 ZIP](https://algorithm-zh.github.io/ToolCallCheck/toolcallcheck-starter.zip)，解压后在 `pom.xml` 所在目录运行 `mvn test`。使用 JDK 21 和 Maven 3.9。首次运行会从 Maven Central 下载依赖。
+2. 预期 3 个测试全部通过。第三个测试专门验证了两个框架都能把不同的 ID 绑定成同一个 `double`。
+3. 把 [OrderIdTest.java](web/starter/src/test/java/example/OrderIdTest.java) 中第一个 `track(long id)` 改成 `track(double id)`，再跑一次。第一项测试会在下面的断言处失败。
+
+```java
+ToolCallCheck.inspect(Orders.class, "track")
+    .probe("{\"id\":9007199254740993}")
+    .requireExactInteger("id");
+```
+
+网页回放 CI 记录的实参。本地测试通过框架原生绑定器捕获参数，跳过工具方法体。[查看 48 条基准请求](https://algorithm-zh.github.io/ToolCallCheck/?zh#diff) · [查看 19 个仓库的评测](https://algorithm-zh.github.io/ToolCallCheck/?zh#audit) · [下载离线报告](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/viewer.html)
+
+<details>
+<summary>更多可复现实例 · Spring AI 嵌套 Schema、LangChain4j 小数精度，以及工具升级</summary>
 
 **[Spring AI 修复 PR #7656](https://github.com/spring-projects/spring-ai/pull/7656)** · 同一个过滤器，单独使用时能收到 `code="GB"`。增加另一个参数后，2.1.0 生成的 Schema 拒绝了 `code`，却接受了错误的 `label`，Java 收到的 `code` 变成了 `null`。运行 `mvn -Dtest=SpringSchemaReplayTest test` 可[复现并对照补丁结果](docs/spring-schema-replay.md)。
 
@@ -35,6 +52,8 @@
 **上游实测** · [取自三个开源仓库的 6 个工具方法](docs/upstream-replay.md)全部通过顶层字段省略检查。深入测试后，发现其中 3 个方法的 Schema 接受了超出 Java `int` 表示范围的整数。报告包含原始输入和边界对照。
 
 [下载六案例教程](https://github.com/Algorithm-zh/ToolCallCheck/releases/latest/download/toolcallcheck.html) · [核心实现](src/main/java/dev/toolcallcheck/ToolCallCheck.java) · [可执行案例](src/test/java/dev/toolcallcheck/IntentTest.java) · [版本记录](CHANGELOG.md)
+
+</details>
 
 ## 复跑演示
 

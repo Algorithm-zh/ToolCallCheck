@@ -94,10 +94,14 @@ jobs:
           VIEWER: ${{ steps.compare.outputs.viewer }}
         run: |
           test -s "$VIEWER"
-          python3 web/build.py "$DIFF" _site/index.html --demo
+          python3 web/build.py "$DIFF" _site/index.html --site
           google-chrome --headless=new --no-sandbox --disable-gpu --dump-dom "file://$PWD/_site/index.html" > "$RUNNER_TEMP/dom.html"
           grep -q '<mark>3</mark>' "$RUNNER_TEMP/dom.html"
           grep -q '<mark>2</mark>' "$RUNNER_TEMP/dom.html"
+      - name: Run the downloadable starter against Maven Central
+        run: |
+          unzip -q _site/toolcallcheck-starter.zip -d "$RUNNER_TEMP/starter"
+          mvn -B -ntp -f "$RUNNER_TEMP/starter/pom.xml" -DargLine=-XX:-EnableDynamicAgentLoading test
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:

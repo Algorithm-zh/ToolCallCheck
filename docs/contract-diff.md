@@ -15,7 +15,7 @@ The baseline contains 48 distinct tool/input pairs. The candidate replays 47 of 
 
 ## Inspect the result
 
-[Open the example](https://algorithm-zh.github.io/ToolCallCheck/) or download `viewer.html` from a completed comparison. Since 0.8 the `traces` field in `diff.json` records both contracts and every baseline sample, including unchanged calls. Numbers in the scalar maps are strings to avoid browser rounding. [Viewer guide](report-viewer.md).
+[Open the example](https://algorithm-zh.github.io/ToolCallCheck/#diff) or download `viewer.html` from a completed comparison. Since 0.8 the `traces` field in `diff.json` records both contracts and every baseline sample, including unchanged calls. Numbers in the scalar maps are strings to avoid browser rounding. [Viewer guide](report-viewer.md).
 
 ## Run on a pull request
 

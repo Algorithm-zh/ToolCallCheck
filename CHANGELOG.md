@@ -4,6 +4,8 @@ Versions follow Semantic Versioning. Before 1.0, minor releases may change the p
 
 ## Unreleased
 
+- [Replay three order IDs](https://algorithm-zh.github.io/ToolCallCheck/) and download a standalone JUnit project using ToolCallCheck 0.8.1 from Maven Central.
+
 - Detect [duplicate LangChain4j parameter names](https://github.com/langchain4j/langchain4j/issues/7644) before schema generation. Report the affected method without losing sibling results or writing an incomplete baseline.
 - Exclude framework-managed LangChain4j arguments from name checks and recorded values.
 

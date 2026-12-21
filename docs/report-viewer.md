@@ -1,6 +1,8 @@
 # Read a contract comparison
 
-[Open the demo](https://algorithm-zh.github.io/ToolCallCheck/) · [Open the source audit](https://algorithm-zh.github.io/ToolCallCheck/#audit) · [Generate a report in CI](contract-diff.md)
+[Open the demo](https://algorithm-zh.github.io/ToolCallCheck/#diff) · [Open the source audit](https://algorithm-zh.github.io/ToolCallCheck/#audit) · [Generate a report in CI](contract-diff.md)
+
+![The two bound values in the contract comparison](preview.png)
 
 The demo compares two intentionally different versions of `example.Orders`. Open **track** and compare the last digit of the ID in the two panels. The JSON contains `9007199254740993`. The baseline keeps the integer. The candidate's `double` receives `9007199254740992`. The browser displays scalar text captured by Java.
 
@@ -29,4 +31,8 @@ python web/build.py diff.json target/viewer.html --demo
 python web/smoke.py
 ```
 
-The smoke test expects the six synthetic tools in this repository. It checks both languages, four viewport sizes, all baseline inputs, source filtering, import errors, text escaping and a JSON export round trip. The `--demo` option labels the bundled comparison as a fixture. It never anonymizes data.
+The smoke test expects the six synthetic tools in this repository. It checks both languages, four viewport sizes, all baseline inputs, source filtering, import errors, text escaping and a JSON export round trip.
+
+The [start page](https://algorithm-zh.github.io/ToolCallCheck/) replays three recorded calls from the public fixture. It displays captured strings and computes the difference with `BigInt`. Run the downloaded project to exercise the actual Java binders. The browser does not run Java.
+
+Use `--demo` only with the public fixture. It adds the start page and embeds the [starter project](../web/starter). It never anonymizes data. The Pages build uses `--site` to also write a downloadable ZIP and social preview next to the HTML. Without either flag the standalone report opens directly on the supplied comparison.
