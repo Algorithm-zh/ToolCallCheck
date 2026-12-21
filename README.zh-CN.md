@@ -1,6 +1,6 @@
 # ToolCallCheck
 
-[English](README.md) · 简体中文
+[English](README.md) · 简体中文 · [从 Maven Central 安装](#在自己的项目中测试)
 
 **模型给出的两个不同 ID，到了 Java 方法里，还是两个 ID 吗？**
 
@@ -100,7 +100,7 @@ GitHub 摘要会给出复现输入。附件中的 `baseline.json` 保存旧版�
 
 ## 在自己的项目中测试
 
-当前提供 GitHub Release，尚未发布到 Maven Central。先在本仓库运行 `mvn install` 或[直接安装签名发布包](docs/central.md)。在已有 `spring-ai-model` 或 `dev.langchain4j:langchain4j` 的项目里引入测试依赖，并启用 Java 编译参数 `-parameters`。两个框架均为可选依赖。跨框架对照时需要同时引入。
+从 Maven Central 添加 [ToolCallCheck 0.8.1](https://central.sonatype.com/artifact/io.github.algorithm-zh/toolcallcheck/0.8.1) 测试依赖。保留项目已有的 `spring-ai-model` 或 `dev.langchain4j:langchain4j` 依赖，并使用 `-parameters` 编译工具类。仅在跨框架对照时需要同时引入两个框架。
 
 ```xml
 <dependency>
@@ -110,6 +110,8 @@ GitHub 摘要会给出复现输入。附件中的 `baseline.json` 保存旧版�
   <scope>test</scope>
 </dependency>
 ```
+
+[验证签名或从 GitHub 手动安装](docs/central.md)。
 
 ### 检查迁移前后的同一份请求
 

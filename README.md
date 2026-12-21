@@ -3,7 +3,7 @@
 [![Java tool contracts](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/test.yml/badge.svg)](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/test.yml)
 [![Action smoke test](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/action.yml/badge.svg)](https://github.com/Algorithm-zh/ToolCallCheck/actions/workflows/action.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-145c50)](LICENSE)
-[简体中文](README.zh-CN.md) · [Releases](https://github.com/Algorithm-zh/ToolCallCheck/releases) · [Changelog](CHANGELOG.md)
+[Install from Maven Central](#use-in-a-spring-ai-or-langchain4j-project) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/Algorithm-zh/ToolCallCheck/releases) · [Changelog](CHANGELOG.md)
 
 **Test what a Java tool actually receives when an AI agent sends valid JSON.**
 
@@ -15,7 +15,7 @@ Two IDs differ by one. Both satisfy the tool schema. Bind them to a Java `double
 
 **[Spring AI #7656](https://github.com/spring-projects/spring-ai/pull/7656)** · Add a second parameter and a valid `code` is rejected. Send `label` instead and the Java method receives a null code. [Replay the case](docs/spring-schema-replay.md) with `mvn -Dtest=SpringSchemaReplayTest test`.
 
-**New in 0.8.1** · [LangChain4j #7612](https://github.com/langchain4j/langchain4j/issues/7612) shows two distinct decimal inputs reaching the same `BigDecimal`. [Run the regression](src/test/java/dev/toolcallcheck/DecimalBindingTest.java) with `mvn -Dtest=DecimalBindingTest test`. [Install the signed release](docs/central.md) without building from source.
+**New in 0.8.1** · [LangChain4j #7612](https://github.com/langchain4j/langchain4j/issues/7612) shows two distinct decimal inputs reaching the same `BigDecimal`. [Run the regression](src/test/java/dev/toolcallcheck/DecimalBindingTest.java) with `mvn -Dtest=DecimalBindingTest test`.
 
 **Interactive report** · Compare every baseline request with its candidate outcome. Open a local `diff.json` in the browser or download `viewer.html` from a completed comparison. No report upload is required. [How the viewer works](docs/report-viewer.md).
 
@@ -59,7 +59,7 @@ Run from this checkout with JDK 21. The CSV points to candidate parameters by fi
 
 ## Use in a Spring AI or LangChain4j project
 
-Both adapters are optional. Keep your application's `spring-ai-model` or `dev.langchain4j:langchain4j` dependency. Use both to compare frameworks. Run `mvn install` in this checkout or [install the release files](docs/central.md). Releases are hosted on GitHub. The artifact is not published to Maven Central. Enable compiler parameter names with `-parameters` in the application and declare the test dependency.
+Add [ToolCallCheck 0.8.1](https://central.sonatype.com/artifact/io.github.algorithm-zh/toolcallcheck/0.8.1) from Maven Central as a test dependency. Keep your application's `spring-ai-model` or `dev.langchain4j:langchain4j` dependency and compile your tools with `-parameters`. Include both frameworks only for cross-framework comparisons.
 
 ```xml
 <dependency>
@@ -69,6 +69,8 @@ Both adapters are optional. Keep your application's `spring-ai-model` or `dev.la
   <scope>test</scope>
 </dependency>
 ```
+
+[Verify signatures or install manually from GitHub](docs/central.md).
 
 ### Compare a tool before and after a migration
 

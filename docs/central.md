@@ -1,4 +1,14 @@
-# Install the signed GitHub release
+# Install ToolCallCheck
+
+For a Maven project, add the [test dependency](../README.md#use-in-a-spring-ai-or-langchain4j-project). [ToolCallCheck 0.8.1](https://central.sonatype.com/artifact/io.github.algorithm-zh/toolcallcheck/0.8.1) is available from Maven Central. No extra repository or local install is required.
+
+For Gradle Kotlin DSL, keep the framework dependency in your project and add the following line to `dependencies`.
+
+```kotlin
+testImplementation("io.github.algorithm-zh:toolcallcheck:0.8.1")
+```
+
+## Install the signed GitHub release manually
 
 The v0.8.1 [release](https://github.com/Algorithm-zh/ToolCallCheck/releases/tag/v0.8.1) includes the binary, sources, Javadoc and POM. The following commands use GitHub CLI and Maven to install them into your local repository. Run them in an empty directory.
 
